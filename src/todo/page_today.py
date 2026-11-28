@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 from typing import TypedDict, cast, override
 
-from pygui_simple.winbasic import Widget, WinBasic
+from pygui_simple.winbasic import Widget, WinBasic, on_message
 from pyutilities_simple.logit import po
 
 from src.database.time_database_type import (
@@ -21,6 +21,7 @@ from src.todo.todo_type import (
     SWIPE_CONFIG,
     Todo,
     TodoData,
+    TodosDict,
 )
 
 
@@ -406,32 +407,66 @@ class TodayTodoPage(BaseTodoPage):
         # self.save_todos()
         self.render_todo_list()
 
-    def _on_complete_todo(self, todo: Todo):
+    @on_message("StartEdit")
+    def on_start_edit(self, **kwargs: object):
+        self._editing_todo_id = cast(int, kwargs["tid"])
+        po(f"start edit tid = {self._editing_todo_id}")
+
+        return True
+
+    @on_message("SaveEdit")
+    def on_save_edit(self, **kwargs: object):
+        tid = cast(int, kwargs["tid"])
+        self._editing_todo_id = None
+        po(f"save edit tid = {tid}")
+
+        return True
+
+    @on_message("CancelEdit")
+    def on_cancel_edit(self, **kwargs: object):
+        tid = cast(int, kwargs["tid"])
+        self._editing_todo_id = None
+        po(f"cancel edit tid = {tid}")
+
+        return True
+
+    # @on_message("ModifyTodo")
+    # def on_(self, **kwargs: object):
+    #     tudu = cast(TodoDict, kwargs["todo_dict"])
+    #     self.modify_todo(tudu["tid"], tudu)
+    #     assert self._owner is not None
+    #     _ = self._owner.process_message("ModifyTodo", todo_dict=tudu)
+
+    #     return True
+
+    @on_message("CompleteTodo")
+    def on_complete_todo(self, **kwargs: object):
+        tudu = cast(Todo, kwargs["todo"])
         assert self._owner is not None
-        tododata = todo["data"]
+        tododata = tudu["data"]
         now = datetime.datetime.now()
-        reminder_idx = todo["reminder_idx"]
+        reminder_idx = tudu["reminder_idx"]
         reminder_info = tododata["reminder_infos"][reminder_idx]
 
         # Mark complete
-        tid = todo["tid"]
+        tid = tudu["tid"]
         self._todos_data[tid]["reminder_infos"][reminder_idx]["completed"] = True
 
         # Notify owner
         clock_time = reminder_info["clock_time"]
-        reminder_dtime = datetime.datetime.combine(todo["day"], clock_time)
+        reminder_dtime = datetime.datetime.combine(tudu["day"], clock_time)
         duration = int(reminder_dtime.timestamp())
-        _ = self._owner.process_message("RecordTodo", id=todo["tid"],
+        _ = self._owner.process_message("RecordTodo", id=tudu["tid"],
             strt_dtime=now, duration=duration)
 
         # Next reminder
         reminder_idx = -1
         now = datetime.datetime.now()
         reminder_infos = tododata["reminder_infos"]
-        for idx in range(todo["reminder_idx"] + 1, len(reminder_infos)):
+        for idx in range(tudu["reminder_idx"] + 1, len(reminder_infos)):
             if not reminder_infos[idx]["completed"]:
                 clock_time = reminder_infos[idx]["clock_time"]
-                reminder_dtime = datetime.datetime.combine(todo["day"], clock_time)
+                reminder_dtime = datetime.datetime.combine(tudu["day"], clock_time)
                 if reminder_dtime >= now:
                     reminder_idx = idx
                     break
@@ -441,29 +476,4 @@ class TodayTodoPage(BaseTodoPage):
 
         self.refresh()
 
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        assert self._owner is not None
-        match idmsg:
-            case "StartEdit":
-                self._editing_todo_id = cast(int, kwargs["tid"])
-                po(f"start edit tid = {self._editing_todo_id}")
-            case "SaveEdit":
-                tid = cast(int, kwargs["tid"])
-                self._editing_todo_id = None
-                po(f"save edit tid = {tid}")
-            case "CancelEdit":
-                tid = cast(int, kwargs["tid"])
-                self._editing_todo_id = None
-                po(f"cancel edit tid = {tid}")
-            # case "ModifyTodo":
-            #     todo = cast(TodoDict, kwargs["todo_dict"])
-            #     self.modify_todo(todo["tid"], todo)
-                # assert self._owner is not None
-                # _ = self._owner.process_message("ModifyTodo", todo_dict=todo)
-            case "CompleteTodo":
-                todo = cast(Todo, kwargs["todo"])
-                self._on_complete_todo(todo)
-            case _:
-                return self._owner.process_message(idmsg, **kwargs)
         return True
