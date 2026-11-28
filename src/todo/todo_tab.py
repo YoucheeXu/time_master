@@ -17,11 +17,17 @@ from src.database.time_database_type import (
     ReminderDataDict,
     StatusEnum,
 )
+from src.pagectrl import PageCtrl
 from src.schedule import Schedule
 from src.todo.dialog_edit import EditTodoDialog
-from src.todo.page_base import BaseTodoPage
+from src.todo.page_project import ProjectPage
 from src.todo.page_today import TodayTodoPage
-from src.todo.todo_type import ReminderInfo, Todo, TodoData, TodosDict
+from src.todo.todo_type import (
+    ReminderInfo,
+    Todo,
+    TodoData,
+    TodosDict,
+)
 
 
 class TodoTab(Container):
@@ -51,14 +57,16 @@ class TodoTab(Container):
 
         self._active_page_name: str | None = None
 
-        self._pages: dict[str, BaseTodoPage] = {}
+        self._pages: dict[str, PageCtrl] = {}
         # self._pages_frame: dict[str, tk.Frame] = {}
 
         tudu_tab = self._app.get_control("tabTodo")
-        parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
-        page = TodayTodoPage(tudu_tab, self._app, "Today")
-        self._pages["TodayTodo"] = page
+        # self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self._app, "Today")
+        self._today_page: TodayTodoPage = TodayTodoPage(tudu_tab, self._app, "Today")
+        self._pages["TodayTodo"] = self._today_page
+        self._pages["Project"] = ProjectPage(tudu_tab, self._app, "Project")
 
+        parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
         for page in self._pages.values():
             # page.frame.grid(row=0, column=0, sticky="nsew")
             page.assemble({"layout": "grid",
@@ -177,7 +185,7 @@ class TodoTab(Container):
 
             tudus = self._get_todos_by_day(now.date())
             today_todos |= tudus
-            self._pages[page_name].todos = today_todos
+            self._today_page.todos = today_todos
 
     @on_message("ShowPage")
     def on_show_page(self, **kwargs: object):
@@ -196,6 +204,12 @@ class TodoTab(Container):
     @on_message("lblTitleToday", "lblNumberToday")
     def on_show_todaypage(self, **_: object):
         self._show_page("TodayTodo")
+
+        return True
+
+    @on_message("lblTitleProject", "lblNumberProject")
+    def on_show_projectpage(self, **_: object):
+        self._show_page("Project")
 
         return True
 

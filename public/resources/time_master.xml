@@ -47,6 +47,10 @@
 					<Label id="lblTitleShopping" clickable="true" options="{'width':36,'style':'BW.TLabel'}" text="Shopping List" layout="grid" grid="{'row':0,'column':0,'sticky':'s','pady':(0,20)}"/>
 					<Label id="lblNumberShopping" clickable="true" options="{'width':36,'style':'BW.TLabel'}" text="15" layout="grid" grid="{'row':0,'column':0,'sticky':'n','pady':(20,0)}"/>
 				</Frame>
+				<Frame id="frmProject" options="{'bg':'white'}" layout="grid" grid="{'row':3,'column':0, 'columnspan':2, 'sticky':'nsew','padx':(8,12),'pady':8}">
+					<Label id="lblTitleProject" clickable="true" options="{'width':36,'style':'BW.TLabel'}" text="Project" layout="grid" grid="{'row':0,'column':0,'sticky':'s','pady':(0,20)}"/>
+					<Label id="lblNumberProject" clickable="true" options="{'width':36,'style':'BW.TLabel'}" text="15" layout="grid" grid="{'row':0,'column':0,'sticky':'n','pady':(20,0)}"/>
+				</Frame>
 			</Frame>
 		</Tab>
 		<Tab id="tabCalendar" text="Calendar"/>
