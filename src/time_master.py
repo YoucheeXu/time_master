@@ -10,7 +10,7 @@ from pygui_simple.tkwin import tkWin
 
 from src.hour.hour_tab import HourTab
 from src.schedule import Schedule
-from src.todo_tab import TodoTab
+from src.todo.todo_tab import TodoTab
 
 
 class TimeMasterApp:
