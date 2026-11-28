@@ -283,4 +283,7 @@ class TodoTab(Container):
     def destroy(self, **kwargs: object):
         """ _summary_
         """
-        pass
+        for page in self._pages.values():
+            page.destroy(**kwargs)
+        self._pages.clear()
+        super().destroy(**kwargs)
