@@ -10,7 +10,7 @@ from pygui_simple.tkwin.scrollpickerctrl import (
 from pygui_simple.tkwin.tkcontrols import (
     LabelCtrl,
 )
-from pygui_simple.winbasic import Container, Widget, WinBasic
+from pygui_simple.winbasic import Container, Widget, WinBasic, on_message
 
 from src.database.time_database_type import (
     PlanDataDict,
@@ -61,7 +61,8 @@ class RecordHourDlg(tkDialogCtrl):
         lbl_lastime = cast(LabelCtrl, self.get_control("lblSelLastRecordHour"))
         lbl_lastime.set_text(f"{schedule_val}m")
 
-    def _select_day(self, **kwargs: object):
+    @on_message("lblSelDayRecordHour")
+    def on_select_day(self, **kwargs: object):
         """ _summary_
         """
         x, y = cast(tuple[int, int], kwargs["mousepos"])
@@ -70,8 +71,11 @@ class RecordHourDlg(tkDialogCtrl):
         date = scrollpicker.get_datestr()
         lbl_day = cast(LabelCtrl, self.get_control("lblSelDayRecordHour"))
         lbl_day.set_text(date)
+ 
+        return True
 
-    def _select_strtime(self, **kwargs: object):
+    @on_message("lblSelStrtRecordHour")
+    def on_select_strtime(self, **kwargs: object):
         """ _summary_
         """
         lbl_strtime = cast(LabelCtrl, self.get_control("lblSelStrtRecordHour"))
@@ -81,6 +85,8 @@ class RecordHourDlg(tkDialogCtrl):
         strt_time = scrollpicker.get_timestr()
         lbl_strtime = cast(LabelCtrl, self.get_control("lblSelStrtRecordHour"))
         lbl_strtime.set_text(strt_time)
+
+        return True
 
     def _schedule_txt2clk(self, txt: str):
         """ _summary_
@@ -100,7 +106,8 @@ class RecordHourDlg(tkDialogCtrl):
             clk = f"{h: 02d}:{m: 02d}"
         return clk
 
-    def _select_lastime(self, **kwargs: object):
+    @on_message("lblSelLastRecordHour")
+    def on_select_lastime(self, **kwargs: object):
         """ _summary_
         """
         lbl_lastime = cast(LabelCtrl, self.get_control("lblSelLastRecordHour"))
@@ -116,6 +123,8 @@ class RecordHourDlg(tkDialogCtrl):
 
         lbl_lastime = cast(LabelCtrl, self.get_control("lblSelLastRecordHour"))
         lbl_lastime.set_text(lastime)
+
+        return True
 
     @override
     def _confirm(self, **kwargs: object):
@@ -144,23 +153,6 @@ class RecordHourDlg(tkDialogCtrl):
 
         self.destroy(confirm=True, **kwargs)
 
-
     @override
     def _cancel(self, **kwargs: object):
         self.destroy(confirm=False, **kwargs)
-
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        if self.alive:
-            kwargs.update(self._extral_msg)
-            match idmsg:
-                case "lblSelDayRecordHour":
-                    self._select_day(**kwargs)
-                case "lblSelStrtRecordHour":
-                    self._select_strtime(**kwargs)
-                case "lblSelLastRecordHour":
-                    self._select_lastime(**kwargs)
-                case _:
-                    return super().process_message(idmsg, **kwargs)
-            return True
-        return super().process_message(idmsg, **kwargs)

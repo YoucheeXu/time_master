@@ -15,8 +15,8 @@ from pygui_simple.tkwin.tkcontrols import (
     ImagePanelCtrl,
     LabelCtrl,
 )
-from pygui_simple.winbasic import Container, Dialog, Widget, WinBasic
-from pyutilities_simple.logit import po, pv
+from pygui_simple.winbasic import Container, Widget, WinBasic, on_message
+from pyutilities_simple.logit import pe, po, pv
 
 from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
@@ -192,17 +192,6 @@ class HourTab(Container):
                 val = ""
         return val
 
-    def delete_fatherctrl(self, father: int):
-        """ _summary_
-
-        Args:
-            father (int): _description_
-        """
-        children =self._hoursdb.get_children(father)
-        for sid in children:
-            self.delete_hourctrl(father, sid)
-        self.delete_hourctrl(-1, father)
-
     def delete_hourctrl(self, father: int, iid: int):
         """ _summary_
 
@@ -239,18 +228,6 @@ class HourTab(Container):
         _, lbl_clock = self._app.create_control(frm_clock, lblclock_xml, level)
         self._app.assemble_control(lbl_clock, {"layout":"pack",
             "pack":"{'side':'left'}"}, f"{'  '*level}")
-
-    def del_clock_ctrl(self, hid: int, eid: int):
-        pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
-        self._app.delete_control(f"lblClock{hid}_{eid}")
-
-        hour_detail = self._hoursdb.get_plandata(hid)
-        num_clock = 0
-        for reminder in hour_detail["reminders"].values():
-            if reminder["clk_time"]:
-                num_clock += 1
-        if num_clock == 0:
-            pnl_clock.hide()
 
     def create_hourctrl(self, hid: int, item: str, iid: IconTuple,
             reminders: dict[int, ReminderDataDict], sums: int, fid: int = -1):
@@ -561,6 +538,195 @@ class HourTab(Container):
 
         self._schedule.modify_event(eid, clk_time, cycbgn_dtime, custom=reminder["custom"])
 
+    @on_message("showSelClockDlg")  # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
+    def on_show_selclock_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
+        owner = cast(Container, kwargs["owner"])
+        x, y = cast(tuple[int, int], kwargs["pos"])
+        options = cast(dict[str, object], kwargs["options"])
+        return self.show_selclockdlg(owner, x, y, **options)
+
+    @on_message("ShowSelScheduleDlg") # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
+    def on_show_selschedule_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
+        owner = cast(Container, kwargs["owner"])
+        x, y = cast(tuple[int, int], kwargs["pos"])
+        options = cast(dict[str, object], kwargs["options"])
+        return self.show_selscheduledlg(owner, x, y, **options)
+
+    @on_message("RecordHour")  # come from `RecordHourDlg`
+    def on_record(self, **kwargs: object):  # come from `RecordHourDlg`
+        hid = cast(int, kwargs["id"])
+        strt_dtime = cast(datetime.datetime, kwargs["strt_dtime"])
+        duration = cast(int, kwargs["duration"])
+        name = self._hoursdb.get_plandata(hid)["name"]
+        _ = self._hoursdb.add_record(pid=hid, name=name,
+            bgn_dtime=strt_dtime, duration=duration)
+
+        return True
+
+    @on_message("ChangeSum")   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
+    def on_change_sum(self, **kwargs: object):   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
+        hid = cast(int, kwargs["id"])
+        sum_minutes= cast(int, kwargs["sum"])
+        self.update_hourctrl_attrib(hid, "sum", sum_minutes)
+        _ = self._hoursdb.modify_plan(hid, sums=sum_minutes)
+
+        return True
+
+    @on_message("changeItemImage") # come from <-`HourDetailDlg`<-`EditHourDlg`
+    def on_change_item_image(self, **kwargs: object): # come from <-`HourDetailDlg`<-`EditHourDlg`
+        hid = cast(int, kwargs["id"])
+        grp = cast(int, kwargs["group"])
+        idx = cast(int, kwargs["index"])
+        imagepath = self._get_imagepath(grp, idx)
+        self.update_hourctrl_attrib(hid, "image", imagepath)
+        icon = IconTuple(grp, idx)
+        _ = self._hoursdb.modify_plan(hid, iid=icon)
+
+        return True
+
+    @on_message("NewClock") # come from `EditHourDlg`
+    def on_new_clock(self, **kwargs: object):
+        hid = cast(int, kwargs["hid"])
+        name = cast(str, kwargs["name"])
+        reminder = cast(ReminderDataDict, kwargs["reminder"])
+        eid = self._hoursdb.add_reminder(hid, **reminder)
+        if clk_time := reminder['clk_time']:
+            self._schedule.add_event(eid, name, clk_time, reminder['every'],
+                reminder['unit'], reminder['custom'],
+                reminder['cycbgn_dtime'], reminder['cycend_dtime']
+            )
+            self.add_clock_ctrl(hid, eid, reminder)
+
+        return True
+
+    @on_message("ModifyClock") # come from `EditHourDlg`
+    def on_modify_clock(self, **kwargs: object):
+        hid = cast(int, kwargs["id"])
+        eid = cast(int, kwargs["eid"])
+        clk_time = cast(datetime.time, kwargs["clk_time"])
+        custom = cast(DayType, kwargs["custom"])
+        self.modify_clock(hid, eid, clk_time, custom)
+
+        return True
+
+    @on_message("DelClock") # come from `EditHourDlg`
+    def on_del_clock(self, **kwargs: object):
+        hid = cast(int, kwargs["hid"])
+        eid = cast(int, kwargs["eid"])
+        # reminder = cast(ReminderDataDict, kwargs["reminder"])
+        self._hoursdb.del_reminder(hid, eid)
+        self._schedule.del_event(eid)
+
+        pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
+        self._app.delete_control(f"lblClock{hid}_{eid}")
+
+        hour_detail = self._hoursdb.get_plandata(hid)
+        num_clock = 0
+        for reminder in hour_detail["reminders"].values():
+            if reminder["clk_time"]:
+                num_clock += 1
+        if num_clock == 0:
+            pnl_clock.hide()
+
+        return True
+
+    @on_message("NewSchedule") # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
+    def on_new_schedule(self, **kwargs: object):
+        hid = cast(int, kwargs["id"])
+        reminder = cast(ReminderDataDict, kwargs["reminder"])
+        _ = self._hoursdb.add_reminder(hid, **reminder)
+        pe(kwargs)
+
+        return True
+
+    @on_message("ModifySchedule")  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
+    def on_modify_schedule(self, **kwargs: object):
+        hid: int = cast(int, kwargs["id"])
+        eid = cast(int, kwargs["eid"])
+        reminder = cast(ReminderDataDict, kwargs["reminder"])
+        _ = self._hoursdb.modify_reminder(hid, eid,
+            every=reminder["every"],
+            unit=reminder["unit"],
+            custom=reminder["custom"],
+            duration=reminder["duration"],
+            cycbgn_dtime=datetime.datetime.now(),
+        )
+
+        return True
+
+    @on_message("DelSchedule")  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
+    def on_del_schedule(self, **kwargs: object):
+        hid = cast(int, kwargs["id"])
+        eid = cast(int, kwargs["eid"])
+        self._hoursdb.del_reminder(hid, eid)
+
+        return True
+
+    @on_message("deleteItem")
+    def on_del_item(self, **kwargs: object):  # come from <-`HourDetailDlg`<-`EditHourDlg`
+        hid = cast(int, kwargs["id"])
+        detail = self._hoursdb.get_plandata(hid)
+
+        children = self._hoursdb.get_children(hid)
+        if len(children) > 0:
+            return False, f"Couldn't delete {detail['name']} wtih children"
+
+        self._app.delete_control(f"frmItem{hid}")
+        self._app.delete_control(f"btnItem{hid}")
+        self._app.delete_control(f"lblItem{hid}")
+        self._app.delete_control(f"btnClock{hid}")
+        self._app.delete_control(f"lblSum{hid}")
+        fid = detail["fid"]
+        if fid == -1:
+            self._app.delete_control(f"frmGroup{hid}")
+
+        self._hoursdb.del_plan(hid)
+
+        return True, f"Success to delete {detail['name']}"
+
+    @on_message("btnNewHour")
+    def on_open_new_hour(self, **kwargs: object):
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        self.show_edithourdlg(self, x+20, y+20, fid=-1, id=0, db=self._hoursdb)
+        return True
+
+    @on_message("NewHour")
+    def on_new_hour(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
+        name =cast(str, kwargs["name"])
+        fid = cast(int, kwargs["fid"])
+        iid = cast(IconTuple, kwargs["iid"])
+        reminders = cast(dict[int, ReminderDataDict], kwargs["reminders"])
+
+        plandata = default_plan_data()
+        plandata["fid"] = fid
+        plandata["iid"] = iid
+        plandata["name"] = name
+        hid = self._hoursdb.add_plan(**plandata)
+        self.create_hourctrl(hid, name, iid, reminders, 0, fid)
+
+        return True
+
+    @on_message("getImagePath") # come from `HourDetailDlg`
+    def on_get_image_path(self, **kwargs: object):
+        group = cast(int, kwargs["group"])
+        index = cast(int, kwargs["index"])
+        return self._get_imagepath(group, index)
+
+    @on_message("getImagesDict")   # come from `EditHourDlg`
+    def on_get_images_dict(self, **_: object):
+        return self._images_dict
+
+    @on_message("DeleteFatherCtrl")    # come from `TimeDatabase`
+    def on_delete_fatherctrl(self, **kwargs: object):
+        fid = cast(int, kwargs["id"])
+ 
+        children =self._hoursdb.get_children(fid)
+        for sid in children:
+            self.delete_hourctrl(fid, sid)
+        self.delete_hourctrl(-1, fid)
+
+        return True
+
     @override
     def process_message(self, idmsg: str, **kwargs: object):
         if idmsg.startswith("btnItem"):
@@ -587,127 +753,8 @@ class HourTab(Container):
             assert clk_time is not None
             if clkstr != oldclkstr:
                 self.modify_clock(hid, eid, clk_time, cast(DayType, reminder["custom"]))
-        elif idmsg == "btnNewHour":
-            x, y = cast(tuple[int, int], kwargs["mousepos"])
-            self.show_edithourdlg(self, x+20, y+20, fid=-1, id=0, db=self._hoursdb)
         else:
-            match idmsg:
-                case "showSelClockDlg": # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
-                    owner = cast(Dialog, kwargs["owner"])
-                    x, y = cast(tuple[int, int], kwargs["pos"])
-                    options = cast(dict[str, object], kwargs["options"])
-                    return self.show_selclockdlg(owner, x, y, **options)
-                case "ShowSelScheduleDlg": # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
-                    owner = cast(Dialog, kwargs["owner"])
-                    x, y = cast(tuple[int, int], kwargs["pos"])
-                    options = cast(dict[str, object], kwargs["options"])
-                    return self.show_selscheduledlg(owner, x, y, **options)
-                case "RecordHour":  # come from `RecordHourDlg`
-                    hid = cast(int, kwargs["id"])
-                    strt_dtime = cast(datetime.datetime, kwargs["strt_dtime"])
-                    duration = cast(int, kwargs["duration"])
-                    name = self._hoursdb.get_plandata(hid)["name"]
-                    _ = self._hoursdb.add_record(pid=hid, name=name,
-                        bgn_dtime=strt_dtime, duration=duration)
-                case "ChangeSum":   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
-                    hid = cast(int, kwargs["id"])
-                    sum_minutes= cast(int, kwargs["sum"])
-                    self.update_hourctrl_attrib(hid, "sum", sum_minutes)
-                    _ = self._hoursdb.modify_plan(hid, sums=sum_minutes)
-                case "changeItemImage": # come from <-`HourDetailDlg`<-`EditHourDlg`
-                    hid = cast(int, kwargs["id"])
-                    grp = cast(int, kwargs["group"])
-                    idx = cast(int, kwargs["index"])
-                    imagepath = self._get_imagepath(grp, idx)
-                    self.update_hourctrl_attrib(hid, "image", imagepath)
-                    icon = IconTuple(grp, idx)
-                    _ = self._hoursdb.modify_plan(hid, iid=icon)
-                case "NewClock": # come from `EditHourDlg`
-                    hid = cast(int, kwargs["hid"])
-                    name = cast(str, kwargs["name"])
-                    reminder = cast(ReminderDataDict, kwargs["reminder"])
-                    eid = self._hoursdb.add_reminder(hid, **reminder)
-                    if clk_time := reminder['clk_time']:
-                        self._schedule.add_event(eid, name, clk_time, reminder['every'],
-                            reminder['unit'], reminder['custom'],
-                            reminder['cycbgn_dtime'], reminder['cycend_dtime']
-                        )
-                        self.add_clock_ctrl(hid, eid, reminder)
-                case "ModifyClock": # come from `EditHourDlg`
-                    hid = cast(int, kwargs["id"])
-                    eid = cast(int, kwargs["eid"])
-                    clk_time = cast(datetime.time, kwargs["clk_time"])
-                    custom = cast(DayType, kwargs["custom"])
-                    self.modify_clock(hid, eid, clk_time, custom)
-                case "DelClock": # come from `EditHourDlg`
-                    hid = cast(int, kwargs["hid"])
-                    eid = cast(int, kwargs["eid"])
-                    reminder = cast(ReminderDataDict, kwargs["reminder"])
-                    self._hoursdb.del_reminder(hid, eid)
-                    self._schedule.del_event(eid)
-                    self.del_clock_ctrl(hid, eid)
-                case "NewSchedule":  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
-                    hid = cast(int, kwargs["id"])
-                    reminder = cast(ReminderDataDict, kwargs["reminder"])
-                    eid = self._hoursdb.add_reminder(hid, **reminder)
-                case "ModifySchedule":  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
-                    hid: int = cast(int, kwargs["id"])
-                    eid = cast(int, kwargs["eid"])
-                    reminder = cast(ReminderDataDict, kwargs["reminder"])
-                    _ = self._hoursdb.modify_reminder(hid, eid,
-                        every=reminder["every"],
-                        unit=reminder["unit"],
-                        custom=reminder["custom"],
-                        duration=reminder["duration"],
-                        cycbgn_dtime=datetime.datetime.now(),
-                    )
-                case "DelSchedule":  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
-                    hid = cast(int, kwargs["id"])
-                    eid = cast(int, kwargs["eid"])
-                    self._hoursdb.del_reminder(hid, eid)
-                case "deleteItem":  # come from <-`HourDetailDlg`<-`EditHourDlg`
-                    hid = cast(int, kwargs["id"])
-                    detail = self._hoursdb.get_plandata(hid)
-
-                    children = self._hoursdb.get_children(hid)
-                    if len(children) > 0:
-                        return False, f"Couldn't delete {detail['name']} wtih children"
-
-                    self._app.delete_control(f"frmItem{hid}")
-                    self._app.delete_control(f"btnItem{hid}")
-                    self._app.delete_control(f"lblItem{hid}")
-                    self._app.delete_control(f"btnClock{hid}")
-                    self._app.delete_control(f"lblSum{hid}")
-                    fid = detail["fid"]
-                    if fid == -1:
-                        self._app.delete_control(f"frmGroup{hid}")
-
-                    self._hoursdb.del_plan(hid)
-
-                    return True, f"Success to delete {detail['name']}"
-                case "NewHour": # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
-                    name =cast(str, kwargs["name"])
-                    fid = cast(int, kwargs["fid"])
-                    iid = cast(IconTuple, kwargs["iid"])
-                    reminders = cast(dict[int, ReminderDataDict], kwargs["reminders"])
-
-                    plandata = default_plan_data()
-                    plandata["fid"] = fid
-                    plandata["iid"] = iid
-                    plandata["name"] = name
-                    hid = self._hoursdb.add_plan(**plandata)
-                    self.create_hourctrl(hid, name, iid, reminders, 0, fid)
-                case "getImagePath": # come from `HourDetailDlg`
-                    group = cast(int, kwargs["group"])
-                    index = cast(int, kwargs["index"])
-                    return self._get_imagepath(group, index)
-                case "getImagesDict":   # come from `EditHourDlg`
-                    return self._images_dict
-                case "DeleteFatherCtrl":    # come from `TimeDatabase`
-                    hid = cast(int, kwargs["id"])
-                    self.delete_fatherctrl(hid)
-                case _:
-                    return None
+            return super().process_message(idmsg, **kwargs)
         return True
 
     @override

@@ -16,8 +16,8 @@ from pygui_simple.tkwin.tkcontrols import (
     ImageButtonCtrl,
     LabelCtrl,
 )
-from pygui_simple.winbasic import Container, Widget, WinBasic
-from pyutilities_simple.logit import po, pv
+from pygui_simple.winbasic import Container, Widget, WinBasic, on_message
+from pyutilities_simple.logit import pe, po, pv
 
 from src.database.time_database import TimeDatabase
 from src.database.time_database_type import (
@@ -585,99 +585,142 @@ class HourDetailDlg(tkDialogCtrl):
         self.delete_control(f"lblChild{sid}")
         self.delete_control(f"lblSubSum{sid}")
 
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        if self.alive:
-            kwargs.update(self._extral_msg)
-            hid = cast(int, kwargs["id"])
-            db = cast(TimeDatabase, kwargs["db"])
-            owner = cast(Container, self.owner)
-            match idmsg:
-                case "btnImageHourDetail":
-                    detail = self._get_hourdetail(db, hid)
-                    fid = detail["fid"]
-                    x, y = cast(tuple[int, int], kwargs["mousepos"])
-                    self._show_edithourdlg(self, x+20, y+20,
-                        fid=fid, id=hid, db=db)
-                case "changeItemImage": # come from `EditHourDlg`
-                    grp = cast(int, kwargs["group"])
-                    idx = cast(int, kwargs["index"])
-                    imagebutton = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
-                    imagepath = self._get_imagepath(grp, idx)
-                    imagebutton.change_image(imagepath)
-                    _ = owner.process_message("changeItemImage",
-                        id=hid, group=grp, index=idx)
-                case "SumClock": # come from `EditHourDlg`
-                    lbl_selclock = cast(LabelCtrl,
-                        self.get_control("lblSelClockItemDetail"))
-                    clock_str = cast(str, kwargs["clock_str"])
-                    lbl_selclock.set_text(clock_str)
-                case "NewSchedule": # come from `EditHourDlg`
-                    reminder = cast(ReminderDataDict, kwargs["reminder"])
-                    _, schedule_str = reminder2str(reminder) 
-                    lbl_selschedule = cast(LabelCtrl,
-                        self.get_control("lblSelScheduleItemDetail"))
-                    lbl_selschedule.set_text(schedule_str)
-                    _ = owner.process_message("NewSchedule", **kwargs)
-                case "ModifySchedule":  # come from `EditHourDlg`
-                    reminder = cast(ReminderDataDict, kwargs["reminder"])
-                    _, schedule_str = reminder2str(reminder) 
-                    lbl_selschedule = cast(LabelCtrl,
-                        self.get_control("lblSelScheduleItemDetail"))
-                    lbl_selschedule.set_text(schedule_str)
-                    _ = owner.process_message("ModifySchedule", **kwargs)
-                case "DelSchedule": # come from `EditHourDlg`
-                    lbl_selschedule = cast(LabelCtrl,
-                        self.get_control("lblSelScheduleItemDetail"))
-                    lbl_selschedule.set_text("")
-                    _ = owner.process_message("DelSchedule", **kwargs)
-                case "btnAddChild":
-                    x, y = cast(tuple[int, int], kwargs["mousepos"])
-                    self._show_edithourdlg(self, x+20, y+20,
-                        fid=hid, id=0, db=db)
-                case "CreateChild":  # come from `EditHourDlg`
-                    parent = cast(FrameCtrl, self.get_control("frmSubItmes"))
-                    cid = len(self._children)
-                    name = cast(str, kwargs["name"])
-                    iid = cast(IconTuple, kwargs["iid"])
-                    self._create_childctrl(parent, cid, name, iid, "0.0")
+    @on_message("btnImageHourDetail")
+    def on_edit_hour(self, **kwargs: object):
+        hid = cast(int, kwargs["id"])
+        db = cast(TimeDatabase, kwargs["db"])
+        detail = self._get_hourdetail(db, hid)
+        fid = detail["fid"]
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        self._show_edithourdlg(self, x+20, y+20,
+            fid=fid, id=hid, db=db)
+        return True
 
-                    reminders = cast(dict[int, ReminderDataDict],  kwargs["reminders"])
-                    fid = cast(int, kwargs["fid"])
-                    self._children[cid] = HourTuple(0, name, iid, fid,
-                        reminders, 0)
-                    lbl_totalsubitems = cast(LabelCtrl, self.get_control("lblTotalChildren"))
-                    lbl_totalsubitems["text"] = f"共{len(self._children)}个子项目"
-                case "btnRecordHourDetail":
-                    detail = self._get_hourdetail(db, hid)
-                    fid = detail["fid"]
-                    x, y = cast(tuple[int, int], kwargs["mousepos"])
-                    self.show_recordhourdlg(self, x+20, y+20,
-                        # fid=fid, id=hid, db=db)
-                        fid=fid, id=hid, detail=detail)
-                case "ChangeSum":   # come from `RecordHourDlg`
-                    sum_minutes= cast(float, kwargs["sum"])
-                    lbl_sum = cast(LabelCtrl, self.get_control("lblSumHourDetail"))
-                    lbl_sum.set_text(f"{float(sum_minutes)/60:.1f}\nhours")
-                    # self._update_hour(hid, "sum", sum_minutes)
-                    # _ = owner.process_message("updateHour", id=hid, attrib="sum", val=sum_minutes)
-                    _ = owner.process_message("ChangeSum", id=hid, sum=sum_minutes)
-                case "btnPrevDayHour":
-                    self._firstday -= datetime.timedelta(days=1)
-                    self._plot_weekview(self._hid, self._detail, db, self._firstday)
-                case "btnPrevWeekHour":
-                    self._firstday -= datetime.timedelta(days=7)
-                    self._plot_weekview(self._hid, self._detail, db, self._firstday)
-                case "btnNextDayHour":
-                    self._firstday += datetime.timedelta(days=1)
-                    self._plot_weekview(self._hid, self._detail, db, self._firstday)
-                case "btnNextWeekHour":
-                    self._firstday += datetime.timedelta(days=7)
-                    self._plot_weekview(self._hid, self._detail, db, self._firstday)
-                case "deleteItem":  # come from `EditHourDlg`
-                    _ = owner.process_message("deleteItem", id=hid)
-                    self.destroy()
-                case _:
-                    return super().process_message(idmsg, **kwargs)
-            return True 
-        return super().process_message(idmsg, **kwargs)
+    @on_message("changeItemImage") # come from `EditHourDlg`
+    def on_change_image_path(self, **kwargs: object):
+        owner = cast(Container, self.owner)
+        hid = cast(int, kwargs["id"])
+        grp = cast(int, kwargs["group"])
+        idx = cast(int, kwargs["index"])
+        imagebutton = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
+        imagepath = self._get_imagepath(grp, idx)
+        imagebutton.change_image(imagepath)
+        return owner.process_message("changeItemImage",
+            id=hid, group=grp, index=idx)
+
+    @on_message("SumClock") # come from `EditHourDlg`
+    def on_sum_clock(self, **kwargs: object):
+        lbl_selclock = cast(LabelCtrl,
+			self.get_control("lblSelClockItemDetail"))
+        clock_str = cast(str, kwargs["clock_str"])
+        lbl_selclock.set_text(clock_str)
+        return True
+
+    @on_message("NewSchedule") # come from `EditHourDlg`
+    def on_new_schedule(self, **kwargs: object):
+        owner = cast(Container, self.owner)
+        reminder = cast(ReminderDataDict, kwargs["reminder"])
+        _, schedule_str = reminder2str(reminder) 
+        lbl_selschedule = cast(LabelCtrl,
+            self.get_control("lblSelScheduleItemDetail"))
+        lbl_selschedule.set_text(schedule_str)
+        return owner.process_message("NewSchedule", **kwargs)
+
+    @on_message("ModifySchedule")  # come from `EditHourDlg`
+    def on_modify_schedule(self, **kwargs: object):
+        owner = cast(Container, self.owner)
+        reminder = cast(ReminderDataDict, kwargs["reminder"])
+        _, schedule_str = reminder2str(reminder) 
+        lbl_selschedule = cast(LabelCtrl,
+            self.get_control("lblSelScheduleItemDetail"))
+        lbl_selschedule.set_text(schedule_str)
+        return owner.process_message("ModifySchedule", **kwargs)
+
+    @on_message("DelSchedule") # come from `EditHourDlg`
+    def on_del_schedule(self, **kwargs: object):
+        owner = cast(Container, self.owner)
+        lbl_selschedule = cast(LabelCtrl,
+            self.get_control("lblSelScheduleItemDetail"))
+        lbl_selschedule.set_text("")
+        return owner.process_message("DelSchedule", **kwargs)
+
+    @on_message("btnAddChild")
+    def on_add_child(self, **kwargs: object):
+        db = cast(TimeDatabase, kwargs["db"])
+        hid = cast(int, kwargs["id"])
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        self._show_edithourdlg(self, x+20, y+20,
+            fid=hid, id=0, db=db)
+        return True
+
+    @on_message("CreateChild")  # come from `EditHourDlg`
+    def on_create_child(self, **kwargs: object):
+        parent = cast(FrameCtrl, self.get_control("frmSubItmes"))
+        cid = len(self._children)
+        name = cast(str, kwargs["name"])
+        iid = cast(IconTuple, kwargs["iid"])
+        self._create_childctrl(parent, cid, name, iid, "0.0")
+
+        reminders = cast(dict[int, ReminderDataDict],  kwargs["reminders"])
+        fid = cast(int, kwargs["fid"])
+        self._children[cid] = HourTuple(0, name, iid, fid,
+            reminders, 0)
+        lbl_totalsubitems = cast(LabelCtrl, self.get_control("lblTotalChildren"))
+        lbl_totalsubitems["text"] = f"共{len(self._children)}个子项目"
+        return True
+
+    @on_message("btnRecordHourDetail")
+    def on_record(self, **kwargs: object):
+        fid = self._detail["fid"]
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        self.show_recordhourdlg(self, x+20, y+20,
+            fid=fid, id=self._hid, detail=self._detail)
+        return True
+
+    @on_message("ChangeSum")   # come from `RecordHourDlg`
+    def on_change_sum(self, **kwargs: object):
+        owner = cast(Container, self.owner)
+        hid = cast(int, kwargs["id"])        
+        sum_minutes= cast(float, kwargs["sum"])
+        lbl_sum = cast(LabelCtrl, self.get_control("lblSumHourDetail"))
+        lbl_sum.set_text(f"{float(sum_minutes)/60:.1f}\nhours")
+        # self._update_hour(hid, "sum", sum_minutes)
+        # _ = owner.process_message("updateHour", id=hid, attrib="sum", val=sum_minutes)
+        _ = owner.process_message("ChangeSum", id=hid, sum=sum_minutes)
+        return True
+
+    @on_message("btnPrevDayHour")
+    def on_prev_day(self, **kwargs: object):
+        db = cast(TimeDatabase, kwargs["db"])
+        self._firstday -= datetime.timedelta(days=1)
+        self._plot_weekview(self._hid, self._detail, db, self._firstday)
+        return True
+
+    @on_message("btnPrevWeekHour")
+    def on_prev_week(self, **kwargs: object):
+        db = cast(TimeDatabase, kwargs["db"])
+        self._firstday -= datetime.timedelta(days=7)
+        self._plot_weekview(self._hid, self._detail, db, self._firstday)
+        return True
+
+    @on_message("btnNextDayHour")
+    def on_next_day(self, **kwargs: object):
+        db = cast(TimeDatabase, kwargs["db"])
+        self._firstday += datetime.timedelta(days=1)
+        self._plot_weekview(self._hid, self._detail, db, self._firstday)
+        return True
+
+    @on_message("btnNextWeekHour")
+    def on_next_week(self, **kwargs: object):
+        db = cast(TimeDatabase, kwargs["db"])
+        self._firstday += datetime.timedelta(days=7)
+        self._plot_weekview(self._hid, self._detail, db, self._firstday)
+        return True
+
+    @on_message("deleteItem")  # come from `EditHourDlg`
+    def on_del_hour(self, **kwargs: object):
+        owner = cast(Container, self.owner)
+        hid = cast(int, kwargs["id"])
+        _ = owner.process_message("deleteItem", id=hid)
+        self.destroy()
+        return True
