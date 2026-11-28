@@ -340,14 +340,15 @@ wheels = [
 
 [[package]]
 name = "pygui-simple"
-version = "0.5.3"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib" },
+    { name = "pyutilities-simple" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/b5/8bc05ea7cc17679e4fcb4aa779738085e9e2d47231761649c62a2c22ac1f/pygui_simple-0.5.3.tar.gz", hash = "sha256:435608218b4862f994097dddb9fd6a4d27a87701fbb0f4be8b6df977a1cf780d", size = 36285, upload-time = "2026-07-04T13:21:36.12Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/12/1fcb9112ad244a146c1f01fbcedc1e6bed0b7c01471181e05f62d9c20c0e/pygui_simple-0.6.0.tar.gz", hash = "sha256:2d10c31598a9a19489b1371d507fba5afc5c768216f185ce57c113b85eea0465", size = 37791, upload-time = "2026-11-21T02:33:25.051Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/70/0c/b1a2499ddb4f9f6ce0ec44827005784f51cc3ea93b1ce6c4635ea63ebdf7/pygui_simple-0.5.3-py3-none-any.whl", hash = "sha256:61eab6d328c88659853c43b29d462fce3a1a4932a303d4f7e00b44f37aaf5fc5", size = 41042, upload-time = "2026-07-04T13:21:36.994Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/3b/fcc4302f74382f37ce237f86772a4401ef902b76564488ad52862bd10444/pygui_simple-0.6.0-py3-none-any.whl", hash = "sha256:a03129014ad2976f1f74c0c394f92359b3e8e2b056944eca87e8d0d6b1339f4e", size = 57100, upload-time = "2026-11-21T02:33:24.077Z" },
 ]
 
 [[package]]
@@ -511,7 +512,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.1" },
-    { name = "pygui-simple", specifier = "==0.5.3" },
+    { name = "pygui-simple", specifier = "==0.6.0" },
     { name = "pyutilities-simple", specifier = ">=0.1.1" },
 ]
 

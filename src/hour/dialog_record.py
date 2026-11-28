@@ -2,9 +2,15 @@ import datetime
 import xml.etree.ElementTree as et
 from typing import cast, override
 
-from pygui_simple.tkscrollpicker import DateScrollPickerDialog, TimeScrollPickerDialog
-from pygui_simple.tkwin import DialogCtrl, LabelCtrl, tkWin
-from pygui_simple.winbasic import Dialog
+from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.scrollpickerctrl import (
+    DateScrollPickerDialog,
+    TimeScrollPickerDialog,
+)
+from pygui_simple.tkwin.tkcontrols import (
+    LabelCtrl,
+)
+from pygui_simple.winbasic import Container, Widget, WinBasic
 
 from src.database.time_database_type import (
     PlanDataDict,
@@ -12,18 +18,18 @@ from src.database.time_database_type import (
 )
 
 
-class RecordHourDlg(DialogCtrl):
+class RecordHourDlg(tkDialogCtrl):
     """ _summary_
 
     """
-    def __init__(self, app: tkWin, dlg_cfg: et.Element):
+    def __init__(self, parent: Widget, dlg_cfg: et.Element, owner: WinBasic):
         """ _summary_
 
         Args:
             app (tkWin): _description_
             dlg_cfg (et.Element): _description_
         """
-        super().__init__(app, dlg_cfg)
+        super().__init__(parent, dlg_cfg, owner)
 
     @override
     def _beforego(self, **kwargs: object):
@@ -59,7 +65,8 @@ class RecordHourDlg(DialogCtrl):
         """ _summary_
         """
         x, y = cast(tuple[int, int], kwargs["mousepos"])
-        scrollpicker = DateScrollPickerDialog((x, y+20), "选择日期")
+        scrollpicker = DateScrollPickerDialog(self, (x, y+20),
+            "选择日期")
         date = scrollpicker.get_datestr()
         lbl_day = cast(LabelCtrl, self.get_control("lblSelDayRecordHour"))
         lbl_day.set_text(date)
@@ -69,7 +76,8 @@ class RecordHourDlg(DialogCtrl):
         """
         lbl_strtime = cast(LabelCtrl, self.get_control("lblSelStrtRecordHour"))
         x, y = cast(tuple[int, int], kwargs["mousepos"])
-        scrollpicker = TimeScrollPickerDialog((x, y+20), stp=5, title="选择时间", initial=lbl_strtime.get_text())
+        scrollpicker = TimeScrollPickerDialog(self, (x, y+20),
+            stp=5, title="选择时间", initial=lbl_strtime.get_text())
         strt_time = scrollpicker.get_timestr()
         lbl_strtime = cast(LabelCtrl, self.get_control("lblSelStrtRecordHour"))
         lbl_strtime.set_text(strt_time)
@@ -98,7 +106,8 @@ class RecordHourDlg(DialogCtrl):
         lbl_lastime = cast(LabelCtrl, self.get_control("lblSelLastRecordHour"))
         lastime = self._schedule_txt2clk(lbl_lastime.get_text())
         x, y = cast(tuple[int, int], kwargs["mousepos"])
-        scrollpicker = TimeScrollPickerDialog((x, y+20), stp=5, title="持续时间", initial=lastime)
+        scrollpicker = TimeScrollPickerDialog(self, (x, y+20),
+            stp=5, title="持续时间", initial=lastime)
         lastime = scrollpicker.get_timestr()
         lastime_list = lastime.split(":")
         hour = int(lastime_list[0])
@@ -112,7 +121,7 @@ class RecordHourDlg(DialogCtrl):
     def _confirm(self, **kwargs: object):
         hid = cast(int, kwargs["id"])
         detail = cast(PlanDataDict, kwargs["detail"])
-        owner = cast(Dialog, self.owner)
+        owner = cast(Container, self.owner)
 
         lbl_day = cast(LabelCtrl, self.get_control("lblSelDayRecordHour"))
         day = lbl_day.get_text()
@@ -132,7 +141,13 @@ class RecordHourDlg(DialogCtrl):
         sum_minutes = detail["sums"] + duration
 
         _ = owner.process_message("ChangeSum", id=hid, sum=sum_minutes)
-        return True, ""
+
+        self.destroy(confirm=True, **kwargs)
+
+
+    @override
+    def _cancel(self, **kwargs: object):
+        self.destroy(confirm=False, **kwargs)
 
     @override
     def process_message(self, idmsg: str, **kwargs: object):

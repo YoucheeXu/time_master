@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import datetime
 import tkinter as tk
+import xml.etree.ElementTree as et
 from typing import cast, override
 
-from pygui_simple.tkcontrol import tkControl
-from pygui_simple.tkwin import (
-    tkWin,
-)
-from pygui_simple.winbasic import Container
+from pygui_simple.tkwin.tkcontrol import tkControl
+from pygui_simple.winbasic import Container, WinBasic
 
 from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
@@ -20,7 +18,7 @@ from src.database.time_database_type import (
     StatusEnum,
 )
 from src.schedule import Schedule
-from src.todo.dialgo_edit import EditTodoDialog
+from src.todo.dialog_edit import EditTodoDialog
 from src.todo.page_base import BaseTodoPage
 from src.todo.page_today import TodayTodoPage
 from src.todo.todo_type import ReminderInfo, Todo, TodoData, TodosDict
@@ -34,7 +32,7 @@ class TodoTab(Container):
         _schedule (_type_): _description_
         _todo_db (_type_): _description_
     """
-    def __init__(self, owner: Container, schedule: Schedule) -> None:
+    def __init__(self, owner: WinBasic, schedule: Schedule) -> None:
         """_summary_
 
         Args:
@@ -43,8 +41,8 @@ class TodoTab(Container):
         """
         super().__init__()
 
-        self._gui: tkWin = cast(tkWin, owner)
-        self._gui.filter_message(self.process_message)
+        self._app: WinBasic = owner
+        self._app.filter_message(self.process_message)
         self._schedule: Schedule = schedule
 
         self._todos_db: TimeDatabase = TimeDatabase()
@@ -56,7 +54,7 @@ class TodoTab(Container):
         self._pages: list[BaseTodoPage] = []
         # self._pages_frame: dict[str, tk.Frame] = {}
 
-        parent = cast(tk.Frame, cast(tkControl, self._gui.get_control("tabTodo")).control)
+        parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
         page = TodayTodoPage(parent, self, "TodayTodo", "Today")
         self._pages.append(page)
 
@@ -65,10 +63,12 @@ class TodoTab(Container):
         _ = parent.grid_rowconfigure(0, weight=1)
         _ = parent.grid_columnconfigure(0, weight=1)
 
-        self._main_pages_frame: tk.Frame = cast(tk.Frame, cast(tkControl, self._gui.get_control("frmMainTodo")).control)
+        self._main_pages_frame: tk.Frame = cast(tk.Frame, cast(tkControl, self._app.get_control("frmMainTodo")).control)
 
-        frame = cast(tk.Frame, cast(tkControl, self._gui.get_control("frmTodayTodo")).control)
+        frame = cast(tk.Frame, cast(tkControl, self._app.get_control("frmTodayTodo")).control)
         _ = frame.bind("<Button-1>", lambda e: self._show_page("TodayTodo"))
+
+        self._editdlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditTodoDlg.xml")
 
     def _open(self, db_path: str):
         """_summary_
@@ -143,10 +143,10 @@ class TodoTab(Container):
         return tudus
 
     def open_todo_detail_dlg(self, x: int, y: int, **kwargs: object) -> None:
-        dlg_id = "dlgEditTodo"
-        dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
-        editodo_dlg = EditTodoDialog(self._gui, dlg_cfg)
-        editodo_dlg.do_show(self, x, y, **kwargs)
+        # dlg_id = "dlgEditTodo"
+        # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
+        editodo_dlg = EditTodoDialog(self._app, self._editdlg_cfg, self._app)
+        editodo_dlg.do_show(self, (x, y), **kwargs)
 
     def _show_page(self, page_name: str):
         for page in self._pages:

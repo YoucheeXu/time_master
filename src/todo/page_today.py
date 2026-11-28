@@ -423,15 +423,15 @@ class TodayTodoPage(BaseTodoPage):
             return
 
         # Find original todo
-        original_todo = next((t for t in self._todos_data if t["iid"] == self._original_todo_id), None)
-        if not original_todo:
-            return
+        # original_todo = next((t for t in self._todos_data if t["iid"] == self._original_todo_id), None)
+        # if not original_todo:
+        #     return
 
         # Remove original todo from list
-        self._todos_data = [t for t in self._todos_data if t["iid"] != self._original_todo_id]
+        # self._todos_data = [t for t in self._todos_data if t["iid"] != self._original_todo_id]
 
         # Insert at new position
-        self._todos_data.insert(placeholder_index, original_todo)
+        # self._todos_data.insert(placeholder_index, original_todo)
 
         # Save and re-render
         # self.save_todos()

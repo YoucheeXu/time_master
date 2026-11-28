@@ -8,16 +8,15 @@ from matplotlib import backend_bases
 from matplotlib.colors import to_hex
 from matplotlib.container import BarContainer
 from matplotlib.patches import Rectangle
-from pygui_simple.tkmatplot import LineData, MatPlotCtrl
-from pygui_simple.tkwin import (
+from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.matplotctrl import LineData, MatPlotCtrl
+from pygui_simple.tkwin.tkcontrols import (
     CanvasCtrl,
-    DialogCtrl,
     FrameCtrl,
-    ImageBtttonCtrl,
+    ImageButtonCtrl,
     LabelCtrl,
-    tkWin,
 )
-from pygui_simple.winbasic import Container, Dialog, Widget
+from pygui_simple.winbasic import Container, Widget, WinBasic
 from pyutilities_simple.logit import po, pv
 
 from src.database.time_database import TimeDatabase
@@ -36,21 +35,21 @@ from src.hour.dialog_record import RecordHourDlg
 from src.hour.hour_type import HourTuple
 
 
-class HourDetailDlg(DialogCtrl):
+class HourDetailDlg(tkDialogCtrl):
     """ _summary_
 
     Attributes:
         _last_cid (int): the previous old child index
         _children (_type_): _description_
     """
-    def __init__(self, app: tkWin, dlg_cfg: et.Element):
+    def __init__(self, app: WinBasic, dlg_cfg: et.Element):
         """ _summary_
 
         Args:
-            app (tkWin): _description_
+            app (WinBasic): _description_
             dlg_cfg (et.Element): _description_
         """
-        super().__init__(app, dlg_cfg)
+        super().__init__(app, dlg_cfg, app)
         self._last_cid: int = 0
         self._children: dict[int, HourTuple] = {}
 
@@ -58,6 +57,9 @@ class HourDetailDlg(DialogCtrl):
         self._detail: PlanDataDict = default_plan_data()
         self._db: TimeDatabase | None = None
         self._firstday: datetime.date = datetime.date(2025,12,25)
+
+        self._recordlg_cfg: et.Element = app.read_customctrlcfg("resources\\RecordHourDlg.xml")
+        self._editdlg_cfg: et.Element = app.read_customctrlcfg("resources\\EditHourDlg.xml")
 
     def _update_hourdetailctrl(self, attrib: str, val: str | float):
         """ _summary_
@@ -388,7 +390,7 @@ class HourDetailDlg(DialogCtrl):
 
         icon = cast(IconTuple, self._detail["iid"])
         imagepath = self._get_imagepath(icon.grpidx, icon.eleidx)
-        img_item = cast(ImageBtttonCtrl, self.get_control("btnImageHourDetail"))
+        img_item = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
         img_item.change_image(imagepath)
 
         # TODO: children?
@@ -472,12 +474,12 @@ class HourDetailDlg(DialogCtrl):
         for idx in self._children:
             self._delete_childctrl(idx)
         self._children.clear()
-        return True, ""
+        self.destroy(confirm=False, **kwargs)
 
     @override
     def _confirm(self, **kwargs: object):
         po(f"_hourdetaildlg_confirm: {kwargs}")
-        owner = cast(Dialog, self.owner)
+        owner = cast(Container, self.owner)
         for idx, child in self._children.items():
             if idx > self._last_cid:
                 name =      child.name
@@ -488,7 +490,8 @@ class HourDetailDlg(DialogCtrl):
                     name=name, fid=fid, iid=iid, reminders=reminders)
             self._delete_childctrl(idx)
         self._children.clear()
-        return True, ""
+
+        self.destroy(confirm=True, **kwargs)
 
     def _get_imagepath(self, group: int, index: int):
         """ _summary_
@@ -512,11 +515,10 @@ class HourDetailDlg(DialogCtrl):
             x (type): _description_
             y (type): _description_
         """
-        dlg_id = "dlgRecordHour"
-        dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-        app = cast(tkWin, self._app)
-        recordhour_dlg = RecordHourDlg(app, dlg_cfg)
-        recordhour_dlg.do_show(owner, x, y, **kwargs)
+        # dlg_id = "dlgRecordHour"
+        # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
+        recordhour_dlg = RecordHourDlg(self, self._recordlg_cfg, self._app)
+        recordhour_dlg.do_show(owner, (x, y), **kwargs)
 
     def _show_edithourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
             **kwargs: object):
@@ -526,11 +528,10 @@ class HourDetailDlg(DialogCtrl):
             x (type): _description_
             y (type): _description_
         """
-        dlg_id = "dlgEditHour"
-        dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-        app = cast(tkWin, self._app)
-        dlg = EditHourDlg(app, dlg_cfg)
-        dlg.do_show(owner, x, y, **kwargs)
+        # dlg_id = "dlgEditHour"
+        # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
+        dlg = EditHourDlg(self._app, self._editdlg_cfg)
+        dlg.do_show(owner, (x, y), **kwargs)
 
     def _create_childctrl(self, parent: Widget, uid: int, sub_item: str,
             iid: IconTuple, sums: str):
@@ -546,31 +547,31 @@ class HourDetailDlg(DialogCtrl):
         imagepath = self._get_imagepath(iid.grpidx, iid.eleidx)
 
         level = 2
-        frm_child_xml = self._app.create_xml("Frame", {"id": f"frmSub{uid}"})
-        _, frm_child = self._app.create_control(parent, frm_child_xml, level)
+        frm_child_xml = self.create_xml("Frame", {"id": f"frmSub{uid}"})
+        _, frm_child = self.create_control(parent, frm_child_xml, level)
 
         level = 3
 
-        pnlitem_xml = self._app.create_xml("ImagePanel", {"id": f"pnlChild{uid}",
+        pnlitem_xml = self.create_xml("ImagePanel", {"id": f"pnlChild{uid}",
             "image": imagepath, 
             "options": "{'height':20, 'width':20}"}, frm_child_xml)
-        _, pnl_item = self._app.create_control(frm_child, pnlitem_xml, level)
-        self._app.assemble_control(pnl_item, {"layout":"pack",
+        _, pnl_item = self.create_control(frm_child, pnlitem_xml, level)
+        self.assemble_control(pnl_item, {"layout":"pack",
             "pack":"{'side':'left','anchor':'w'}"}, '  '*level)
 
-        lblitem_xml = self._app.create_xml("Label", {"id": f"lblChild{uid}", 
+        lblitem_xml = self.create_xml("Label", {"id": f"lblChild{uid}", 
             "text": sub_item, "options": "{'width':40}"}, frm_child_xml)
-        _, lbl_subitem = self._app.create_control(frm_child, lblitem_xml, level)
-        self._app.assemble_control(lbl_subitem, {"layout":"pack",
+        _, lbl_subitem = self.create_control(frm_child, lblitem_xml, level)
+        self.assemble_control(lbl_subitem, {"layout":"pack",
             "pack":"{'side':'left','anchor':'w'}"}, f"{'  '*level}")
 
-        lblsum_xml = self._app.create_xml("Label", {"text": f"{sums}h",
+        lblsum_xml = self.create_xml("Label", {"text": f"{sums}h",
             "id": f"lblSubSum{uid}"}, frm_child_xml)
-        _, lbl_sum = self._app.create_control(frm_child, lblsum_xml, level)
-        self._app.assemble_control(lbl_sum, {"layout":"pack",
+        _, lbl_sum = self.create_control(frm_child, lblsum_xml, level)
+        self.assemble_control(lbl_sum, {"layout":"pack",
             "pack":"{'side':'left','anchor':'e'}"}, f"{'  '*level}")
 
-        self._app.assemble_control(frm_child, {"layout": "grid",
+        self.assemble_control(frm_child, {"layout": "grid",
             "grid": f"{{'row':{uid},'column':0,'pady':4}}"}, f"{'  '*(level-1)}")
 
     def _delete_childctrl(self, sid: int):
@@ -579,10 +580,10 @@ class HourDetailDlg(DialogCtrl):
         Args:
             sid (int): _description_
         """
-        self._app.delete_control(f"frmSub{sid}")
-        self._app.delete_control(f"pnlChild{sid}")
-        self._app.delete_control(f"lblChild{sid}")
-        self._app.delete_control(f"lblSubSum{sid}")
+        self.delete_control(f"frmSub{sid}")
+        self.delete_control(f"pnlChild{sid}")
+        self.delete_control(f"lblChild{sid}")
+        self.delete_control(f"lblSubSum{sid}")
 
     @override
     def process_message(self, idmsg: str, **kwargs: object):
@@ -590,7 +591,7 @@ class HourDetailDlg(DialogCtrl):
             kwargs.update(self._extral_msg)
             hid = cast(int, kwargs["id"])
             db = cast(TimeDatabase, kwargs["db"])
-            owner = cast(Dialog, self.owner)
+            owner = cast(Container, self.owner)
             match idmsg:
                 case "btnImageHourDetail":
                     detail = self._get_hourdetail(db, hid)
@@ -601,7 +602,7 @@ class HourDetailDlg(DialogCtrl):
                 case "changeItemImage": # come from `EditHourDlg`
                     grp = cast(int, kwargs["group"])
                     idx = cast(int, kwargs["index"])
-                    imagebutton = cast(ImageBtttonCtrl, self.get_control("btnImageHourDetail"))
+                    imagebutton = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
                     imagepath = self._get_imagepath(grp, idx)
                     imagebutton.change_image(imagepath)
                     _ = owner.process_message("changeItemImage",

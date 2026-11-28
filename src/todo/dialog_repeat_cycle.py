@@ -6,20 +6,20 @@ from functools import partial
 from tkinter import ttk
 from typing import cast, override
 
-from pygui_simple.tkscrollpicker import ScrollPickerCtrl
-from pygui_simple.tkwin import (
-	DialogCtrl,
+from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.tkcontrols import (
     FrameCtrl,
     LabelCtrl,
+    ScrollPickerCtrl,
 )
-from pygui_simple.winbasic import WinBasic
+from pygui_simple.winbasic import Widget, WinBasic
 
 from src.database.time_database_type import TimeUnit
 
 
-class RepeatCycleDlg(DialogCtrl):
-    def __init__(self, app: WinBasic, dlg_cfg: et.Element):
-        super().__init__(app, dlg_cfg)
+class RepeatCycleDlg(tkDialogCtrl):
+    def __init__(self, parent: Widget, dlg_cfg: et.Element, app: WinBasic):
+        super().__init__(parent, dlg_cfg, app)
 
         # Weekday list
         self.weekdays: list[str] = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
@@ -82,7 +82,7 @@ class RepeatCycleDlg(DialogCtrl):
         """ Create multi-select weekday toggle card"""
         # weekday_card = ttk.Frame(parent.control, style="Card.TFrame", padding=(16, 12, 16, 12))
         # weekday_card.pack(fill=tk.X, padx=16, pady=8)
-        weekday_card = parent.control
+        weekday_card = cast(tk.Widget, parent.control)
         # _ = weekday_card.grid_columnconfigure(0, weight=1)
 
         for i, day in enumerate(self.weekdays):
@@ -123,7 +123,7 @@ class RepeatCycleDlg(DialogCtrl):
 
     def _create_date_selection_card(self, parent: FrameCtrl):
         """ Create multi-select date selection card with grid view"""
-        date_card = ttk.Frame(parent.control, style="Card.TFrame", padding=(16, 12, 16, 12))
+        date_card = ttk.Frame(cast(tk.Widget, parent.control), style="Card.TFrame", padding=(16, 12, 16, 12))
         date_card.pack(fill=tk.X, padx=16, pady=8)
         # date_card = parent.control
 
@@ -272,9 +272,11 @@ class RepeatCycleDlg(DialogCtrl):
 
         assert self._owner is not None
         _ = self._owner.process_message("ModifyCycle", cycle_info=cycle_info, every=every, frq=frq)
-        return True, ""
+
+        self.destroy(confirm=True, **kwargs)
 
     @override
     def _cancel(self, **kwargs: object):
         # po(f"{self._idself} cancel")
-        return True, ""
+
+        self.destroy(confirm=True, **kwargs)

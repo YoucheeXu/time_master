@@ -3,17 +3,16 @@ import uuid
 import xml.etree.ElementTree as et
 from typing import cast, override
 
-from pygui_simple.tkslideswitch import SlideSwitchCtrl
-from pygui_simple.tkwin import (
+from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.tkcontrols import (
     ButtonCtrl,
-    DialogCtrl,
     EntryCtrl,
     FrameCtrl,
     LabelCtrl,
     PicsListviewCtrl,
-    tkWin,
+    SlideSwitchCtrl,
 )
-from pygui_simple.winbasic import Dialog, Widget
+from pygui_simple.winbasic import Container, WinBasic
 from pyutilities_simple.logit import po, pv
 
 from src.database.time_database import TimeDatabase
@@ -28,18 +27,18 @@ from src.database.time_database_type import (
 from src.hour.hour_type import Reminder, ReminderStatusEnum
 
 
-class EditHourDlg(DialogCtrl):
+class EditHourDlg(tkDialogCtrl):
     """ _summary_
 
     """
-    def __init__(self, app: tkWin, dlg_cfg: et.Element):
+    def __init__(self, app: WinBasic, dlg_cfg: et.Element):
         """ _summary_
 
         Args:
             app (tkWin): _description_
             dlg_cfg (et.Element): _description_
         """
-        super().__init__(app, dlg_cfg)
+        super().__init__(app, dlg_cfg, app)
         self._old_fid: int = -1
         self._old_iid: IconTuple = IconTuple(0, 0)
         self._hid: int = 0
@@ -55,18 +54,18 @@ class EditHourDlg(DialogCtrl):
     def _add_clockctrl(self, eid: int, clkstr: str, isnew: bool = True):
         cid = len(self._reminders)
         if eid:
-            image_act = "del.png"
+            image_act = "resources\\del.png"
             idbtn_act = f"btnDelClock{cid}EditHour"
             id_lblinfo = f"lblClock{cid}EditHour"
             id_frmitem = f"frmClock{cid}EditHour"
             self._num_valid_reminders += 1
         else:
-            image_act =  "add.png"
+            image_act =  "resources\\add.png"
             idbtn_act = "btnMoreClockEditHour"
             id_lblinfo = "lblMoreClockEditHour"
             id_frmitem = "frmMoreClockEditHour"
 
-        frm_clock = cast(Widget, self.get_control("frmClockEditHour"))
+        frm_clock = self.get_control("frmClockEditHour")
 
         frmitem_xml = self.create_xml("Frame", {"id": id_frmitem,
             "options": "{'bg':'white','columnconfigure':'(0,0,1)'}"}
@@ -113,7 +112,7 @@ class EditHourDlg(DialogCtrl):
         hid = cast(int, kwargs["id"])
         self._hid = hid
         db = cast(TimeDatabase, kwargs["db"])
-        owner = cast(Dialog, self.owner)
+        owner = cast(Container, self.owner)
 
         if fid != -1:
             lbl_father = cast(LabelCtrl, self.get_control("lblSelFatherEditHour"))
@@ -126,24 +125,20 @@ class EditHourDlg(DialogCtrl):
         sls_clock = cast(SlideSwitchCtrl, self.get_control("slsClockEditHour"))
 
         if hid == 0:
-            self.set_title("New Item")
+            self.title("New Item")
             btn_delhour = cast(ButtonCtrl, self.get_control("btnDelItemEditHour"))
             btn_delhour.hide()
             lbl_addclock.show()
             sls_clock.hide()
             grp, idx = 0, 0
         else:
-            self.set_title("Edit Item")
+            self.title("Edit Item")
             detail = self._get_hourdetail(db, hid)
             pv(detail)
 
             ent_name = cast(EntryCtrl, self.get_control("txtItemEditHour"))
-            ent_name.set_val(detail["name"])
+            ent_name.set_text(detail["name"])
             ent_name.disable()
-
-            # frm = cast(FrameCtrl, self.get_control("frmClockEditHour"))
-            # _ = frm.control.columnconfigure(0, weight=0)
-            # _ = frm.control.columnconfigure(1, weight=0)
 
             lbl_clock = cast(LabelCtrl, self.get_control("lblClockEditHour"))
             schedule_str = ""
@@ -190,7 +185,7 @@ class EditHourDlg(DialogCtrl):
     @override
     def _confirm(self, **kwargs: object):
         po(f"_edithourdlg_confirm: {kwargs}")
-        owner = cast(Dialog, self.owner)
+        owner = cast(Container, self.owner)
         fid = cast(int, kwargs["fid"])
         hid = cast(int, kwargs["id"])
 
@@ -199,7 +194,11 @@ class EditHourDlg(DialogCtrl):
             reminders[reminder["eid"]] = reminder["data"]
 
         ent_name = cast(EntryCtrl, self.get_control("txtItemEditHour"))
-        name = ent_name.get_val()
+        name = ent_name.get_text()
+
+        if not name:
+            ent_name.set_text("name shouldn't not be empty")
+            return
 
         if hid != 0:    # edit item
             sum_clock_str = ""
@@ -239,9 +238,6 @@ class EditHourDlg(DialogCtrl):
                 _ = owner.process_message("changeItemImage",
                     id=hid, group=grp, index=idx)
         else:   # New item
-            if len(name) == 0:
-                return False, "Name should not be empty"
-
             lst_itemimage = cast(PicsListviewCtrl,
                 self.get_control("lstImageEditHour"))
             iid = lst_itemimage.get_selected()
@@ -253,7 +249,12 @@ class EditHourDlg(DialogCtrl):
             else:
                 _ = owner.process_message("CreateChild", name=name, iid=icon,
                     fid=fid, reminders=reminders)
-        return True, ""
+
+        self.destroy(confirm=True, **kwargs)
+
+    @override
+    def _cancel(self, **kwargs: object):
+        self.destroy(confirm=False, **kwargs)
 
     def _get_hourdetail(self, db: TimeDatabase, hid: int):
         """ _summary_
@@ -302,7 +303,7 @@ class EditHourDlg(DialogCtrl):
     def process_message(self, idmsg: str, **kwargs: object):
         if self.alive:
             kwargs.update(self._extral_msg)
-            owner = cast(Dialog, self.owner)
+            owner = cast(Container, self.owner)
             if idmsg.startswith("btnDelClock"):
                 cid = int(idmsg[11:12])
                 self._del_clock(cid)
@@ -339,7 +340,7 @@ class EditHourDlg(DialogCtrl):
                     clkstr = "Everyday 14:00"
                     self._add_clockctrl(eid, clkstr, True)
                     if self._frm_moreclock:
-                        self._frm_moreclock.control.grid_configure(row=len(self._reminders)+1)
+                        cast(tk.Widget, self._frm_moreclock.control).grid_configure(row=len(self._reminders)+1)
                 case "lblSelScheduleEditHour":
                     x, y = cast(tuple[int, int], kwargs["mousepos"])
                     lbl_selschedule = cast(LabelCtrl, self.get_control("lblSelScheduleEditHour"))

@@ -6,7 +6,13 @@ import tkinter.filedialog as tkFileDialog
 from threading import Thread
 from typing import cast
 
-from pygui_simple.tkwin import tkWin
+from pygui_simple.tkwin.tkcontrols import (
+    MenuCtrl,  # pyright: ignore[reportUnusedImport]  # noqa: F401
+    NotebookCtrl,  # pyright: ignore[reportUnusedImport]  # noqa: F401
+    ScrollableFrameCtrl,  # pyright: ignore[reportUnusedImport]  # noqa: F401
+    StyleCtrl,  # pyright: ignore[reportUnusedImport]  # noqa: F401
+)
+from pygui_simple.tkwin.tkwin import tkWin
 
 from src.hour.hour_tab import HourTab
 from src.schedule import Schedule

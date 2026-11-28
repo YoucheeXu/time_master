@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import datetime
 import re
+import xml.etree.ElementTree as et
 from typing import cast, override
 
-from pygui_simple.tkwin import (
+from pygui_simple.tkwin.dialogctrl import DialogCtrl
+from pygui_simple.tkwin.tkcontrols import (
     ComboboxCtrl,
-    DialogCtrl,
     FrameCtrl,
-    ImageBtttonCtrl,
+    ImageButtonCtrl,
     ImagePanelCtrl,
     LabelCtrl,
-    tkWin,
 )
-from pygui_simple.winbasic import Container, Dialog, Widget
+from pygui_simple.winbasic import Container, Dialog, Widget, WinBasic
 from pyutilities_simple.logit import po, pv
 
 from src.action_sys import ActTyp
@@ -47,36 +47,36 @@ class HourTab(Container):
         _selschedule_dlg (_type_): _description_
         _hoursdb (_type_): _description_
     """
-    def __init__(self, owner: Container, schedule: Schedule):
+    def __init__(self, owner: WinBasic, schedule: Schedule):
         """ _summary_
 
         Args:
             owner (tkWin): _description_
         """
         super().__init__()
-        self._gui: tkWin = cast(tkWin, owner)
-        self._gui.filter_message(self.process_message)
+        self._app: WinBasic = owner
+        self._app.filter_message(self.process_message)
         self._schedule: Schedule = schedule
         self._images_dict: dict[int, dict[int, str]] = {
-            0: {0: "items\\CircleFlagsUsBetsyRoss.png", 1: "items\\FlatUiNews.png", 
-                2: "items\\gift.png", 3: "items\\VaadinAlarm.png"},
-            1: {0: "items\\Course\\cpp.png", 1: "items\\Course\\MPC.png",
-                2: "items\\Course\\Vehicle Engineering.png", 3: "items\\Course\\PMSM.png",
-                4: "items\\Course\\Handwrite.png", 5: "items\\Course\\股票.png",
-                6: "items\\Course\\管理.png", 7: "items\\Course\\绘画.png",
-                8: "items\\Course\\机器视觉.png", 9: "items\\Course\\Calligraphy.png",
-                10: "items\\Course\\语文.png", 11: "items\\Course\\自动化.png"},
-            2: {0: "items\\Exercise\\锻炼.png", 1: "items\\Exercise\\俯卧撑.png",
-                2: "items\\Exercise\\跑步.png", 3: "items\\Exercise\\平板支撑.png",
-                4: "items\\Exercise\\足球.png"},
-            3: {0: "items\\Language\\German.png", 1: "items\\Language\\Korean.png",
-                2: "items\\Language\\Japanese.png", 3: "items\\Language\\English.png",
-                4: "items\\Language\\Oral.png", 5: "items\\Language\\Listen.png",
-                6: "items\\Language\\Read.png", 7: "items\\Language\\Write.png"},
-            4: {0: "items\\Test\\CET-4.png", 1: "items\\Test\\CET-6.png",
-                2: "items\\Test\\CFA.png", 3: "items\\Test\\CPA.png",
-                4: "items\\Test\\GRE.png", 5: "items\\Test\\IELTS.png",
-                6: "items\\Test\\TOEFL.png"}
+            0: {0: "resources\\items\\CircleFlagsUsBetsyRoss.png", 1: "resources\\items\\FlatUiNews.png", 
+                2: "resources\\items\\gift.png", 3: "resources\\items\\VaadinAlarm.png"},
+            1: {0: "resources\\items\\Course\\cpp.png", 1: "resources\\items\\Course\\MPC.png",
+                2: "resources\\items\\Course\\Vehicle Engineering.png", 3: "resources\\items\\Course\\PMSM.png",
+                4: "resources\\items\\Course\\Handwrite.png", 5: "resources\\items\\Course\\股票.png",
+                6: "resources\\items\\Course\\管理.png", 7: "resources\\items\\Course\\绘画.png",
+                8: "resources\\items\\Course\\机器视觉.png", 9: "resources\\items\\Course\\Calligraphy.png",
+                10: "resources\\items\\Course\\语文.png", 11: "resources\\items\\Course\\自动化.png"},
+            2: {0: "resources\\items\\Exercise\\锻炼.png", 1: "resources\\items\\Exercise\\俯卧撑.png",
+                2: "resources\\items\\Exercise\\跑步.png", 3: "resources\\items\\Exercise\\平板支撑.png",
+                4: "resources\\items\\Exercise\\足球.png"},
+            3: {0: "resources\\items\\Language\\German.png", 1: "resources\\items\\Language\\Korean.png",
+                2: "resources\\items\\Language\\Japanese.png", 3: "resources\\items\\Language\\English.png",
+                4: "resources\\items\\Language\\Oral.png", 5: "resources\\items\\Language\\Listen.png",
+                6: "resources\\items\\Language\\Read.png", 7: "resources\\items\\Language\\Write.png"},
+            4: {0: "resources\\items\\Test\\CET-4.png", 1: "resources\\items\\Test\\CET-6.png",
+                2: "resources\\items\\Test\\CFA.png", 3: "resources\\items\\Test\\CPA.png",
+                4: "resources\\items\\Test\\GRE.png", 5: "resources\\items\\Test\\IELTS.png",
+                6: "resources\\items\\Test\\TOEFL.png"}
         }
 
         self._selclock_dlg: DialogCtrl = cast(DialogCtrl, self.get_control("dlgSelClock"))
@@ -96,6 +96,10 @@ class HourTab(Container):
         self._old_schedulestr: str = ""
 
         self._hoursdb: TimeDatabase = TimeDatabase()
+
+        self._recordlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\RecordHourDlg.xml")
+        self._detaildlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\HourDetailDlg.xml")
+        self._editdlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditHourDlg.xml")
 
     def _open(self, dbpath: str):
         """ _summary_
@@ -147,7 +151,7 @@ class HourTab(Container):
                 ctrl_item1 = cast(LabelCtrl, self.get_control(f"lblItem{uid}"))
                 _ = ctrl_item1.configure(text=val, anchor='w')
             case "image":
-                ctrl_item2 = cast(ImageBtttonCtrl, self.get_control(f"btnItem{uid}"))
+                ctrl_item2 = cast(ImageButtonCtrl, self.get_control(f"btnItem{uid}"))
                 ctrl_item2.change_image(cast(str, val))
             case "clock":   # lblClock{hid}_{eid}
                 if val in ["", "选择定时提醒"]:
@@ -176,7 +180,7 @@ class HourTab(Container):
                 ctrl_item1 = cast(LabelCtrl, self.get_control(f"lblItem{uid}"))
                 val = cast(str, ctrl_item1['text'])
             # case "image":
-                # ctrl_item2 = cast(ImageBtttonCtrl, self.get_control(f"btnItem{id_}")
+                # ctrl_item2 = cast(ImageButtonCtrl, self.get_control(f"btnItem{id_}")
                 # raise NotImplementedError("")
             case "clock":
                 ctrl_item3 = cast(LabelCtrl, self.get_control(f"lblClock{uid}_{eid}"))
@@ -206,39 +210,39 @@ class HourTab(Container):
             father (int): _description_
             iid (int): _description_
         """
-        self._gui.delete_control(f"frmItem{iid}")
-        self._gui.delete_control(f"btnItem{iid}")
-        self._gui.delete_control(f"lblItem{iid}")
-        self._gui.delete_control(f"pnlClock{iid}")
+        self._app.delete_control(f"frmItem{iid}")
+        self._app.delete_control(f"btnItem{iid}")
+        self._app.delete_control(f"lblItem{iid}")
+        self._app.delete_control(f"pnlClock{iid}")
         plan = self._hoursdb.get_plandata(iid)
         for eid in plan["reminders"]:
-            self._gui.delete_control(f"lblClock{iid}_{eid}")
-        self._gui.delete_control(f"lblSumHour{iid}")
-        self._gui.delete_control(f"frmClock{iid}")
+            self._app.delete_control(f"lblClock{iid}_{eid}")
+        self._app.delete_control(f"lblSumHour{iid}")
+        self._app.delete_control(f"frmClock{iid}")
         if father == -1:
-            self._gui.delete_control(f"frmGroup{iid}")
+            self._app.delete_control(f"frmGroup{iid}")
 
     def add_clock_ctrl(self, hid: int, eid: int, reminder: ReminderDataDict):
         clk_str, _ = reminder2str(reminder)
 
         level = 4
 
-        pnl_clock = cast(ImagePanelCtrl, self._gui.get_control(f"pnlClock{hid}"))
+        pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
         if not pnl_clock.visible:
             pnl_clock.show()
 
-        frm_clock = cast(FrameCtrl, self._gui.get_control(f"frmClock{hid}"))
+        frm_clock = cast(FrameCtrl, self._app.get_control(f"frmClock{hid}"))
 
-        lblclock_xml = self._gui.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
+        lblclock_xml = self._app.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
             "text": clk_str, "clickable": "true",
             "options":"{'justify':'center'}"})
-        _, lbl_clock = self._gui.create_control(frm_clock, lblclock_xml, level)
-        self._gui.assemble_control(lbl_clock, {"layout":"pack",
+        _, lbl_clock = self._app.create_control(frm_clock, lblclock_xml, level)
+        self._app.assemble_control(lbl_clock, {"layout":"pack",
             "pack":"{'side':'left'}"}, f"{'  '*level}")
 
     def del_clock_ctrl(self, hid: int, eid: int):
-        pnl_clock = cast(ImagePanelCtrl, self._gui.get_control(f"pnlClock{hid}"))
-        self._gui.delete_control(f"lblClock{hid}_{eid}")
+        pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
+        self._app.delete_control(f"lblClock{hid}_{eid}")
 
         hour_detail = self._hoursdb.get_plandata(hid)
         num_clock = 0
@@ -269,69 +273,69 @@ class HourTab(Container):
             item_padx1 = 15
             item_padx2 = 5
         else:
-            xml = self._gui.create_xml("Frame", {"id":f"frmGroup{hid}"})
+            xml = self._app.create_xml("Frame", {"id":f"frmGroup{hid}"})
                  # "options":"{'borderwidth':1,'relief':'ridge'}"})
-            _, frmgroup = self._gui.create_control(frmain, xml, 2)
+            _, frmgroup = self._app.create_control(frmain, xml, 2)
             item_padx1 = 0
             item_padx2 = 5
 
         level = 3
-        frmitem_xml = self._gui.create_xml("Frame", {"id": f"frmItem{hid}"})
-        _, frm_item = self._gui.create_control(frmgroup, frmitem_xml, level)
+        frmitem_xml = self._app.create_xml("Frame", {"id": f"frmItem{hid}"})
+        _, frm_item = self._app.create_control(frmgroup, frmitem_xml, level)
 
         level = 4
 
         radio = 0.8 if is_subitem else 1.0
 
-        btnitem_xml = self._gui.create_xml("ImageButton", {"id": f"btnItem{hid}",
+        btnitem_xml = self._app.create_xml("ImageButton", {"id": f"btnItem{hid}",
             "image": imagepath,
             "options": f"{{'height': {int(60 * radio)}, 'width': {int(60 * radio)}}}"}, frmitem_xml)
-        _, btn_item = self._gui.create_control(frm_item, btnitem_xml, level)
-        self._gui.assemble_control(btn_item, {"layout":"grid",
+        _, btn_item = self._app.create_control(frm_item, btnitem_xml, level)
+        self._app.assemble_control(btn_item, {"layout":"grid",
             "grid":"{'row':0,'column':0,'rowspan':2}"}, '  '*level)
 
-        lblitem_xml = self._gui.create_xml("Label", {"text": item,
+        lblitem_xml = self._app.create_xml("Label", {"text": item,
             "id": f"lblItem{hid}", "options": "{'width':48}"}, frmitem_xml)
-        _, lbl_item = self._gui.create_control(frm_item, lblitem_xml, level)
-        self._gui.assemble_control(lbl_item, {"layout":"grid",
+        _, lbl_item = self._app.create_control(frm_item, lblitem_xml, level)
+        self._app.assemble_control(lbl_item, {"layout":"grid",
             "grid":"{'row':0,'column':1,'sticky':'w'}"},
             f"{'  '*level}")
 
-        frmclock_xml = self._gui.create_xml("Frame", {"id": f"frmClock{hid}"}, frmitem_xml)
-        _, frm_clock = self._gui.create_control(frm_item, frmclock_xml, level)
-        self._gui.assemble_control(frm_clock, {"layout":"grid",
+        frmclock_xml = self._app.create_xml("Frame", {"id": f"frmClock{hid}"}, frmitem_xml)
+        _, frm_clock = self._app.create_control(frm_item, frmclock_xml, level)
+        self._app.assemble_control(frm_clock, {"layout":"grid",
             "grid": "{'row':1,'column':1,'sticky':'w'}"}, f"{'  '*level}")
 
-        pnlclock_xml = self._gui.create_xml("ImagePanel", {"id": f"pnlClock{hid}",
-            "image": "VaadinAlarm.png",
+        pnlclock_xml = self._app.create_xml("ImagePanel", {"id": f"pnlClock{hid}",
+            "image": "resources\\VaadinAlarm.png",
              "options": "{'height':20, 'width':20}"}, frmclock_xml)
-        _, pnl_clock = self._gui.create_control(frm_clock, pnlclock_xml, level)
-        self._gui.assemble_control(pnl_clock, {"layout":"pack",
+        _, pnl_clock = self._app.create_control(frm_clock, pnlclock_xml, level)
+        self._app.assemble_control(pnl_clock, {"layout":"pack",
             "pack":"{'side':'left'}"}, f"{'  '*level}")
 
         i = 0
         for eid, data in reminders.items():
             clk_str, _ = reminder2str(data)
             if clk_str:
-                lblclock_xml = self._gui.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
+                lblclock_xml = self._app.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
                     "text": clk_str, "clickable": "true",
                     "options":"{'justify':'center'}"}, frmclock_xml)
-                _, lbl_clock = self._gui.create_control(frm_clock, lblclock_xml, level)
-                self._gui.assemble_control(lbl_clock, {"layout":"pack",
+                _, lbl_clock = self._app.create_control(frm_clock, lblclock_xml, level)
+                self._app.assemble_control(lbl_clock, {"layout":"pack",
                     "pack":"{'side':'left'}"}, f"{'  '*level}")
                 i += 1
 
         if i <= 0:
             cast(ImagePanelCtrl, pnl_clock).hide()
 
-        lblsum_xml = self._gui.create_xml("Label", {"id": f"lblSumHour{hid}",
+        lblsum_xml = self._app.create_xml("Label", {"id": f"lblSumHour{hid}",
             "text": f"{sums/60:.1f}\nhours", "clickable": "true",
             "options":"{'justify':'center'}"}, frmitem_xml)
-        _, lbl_sum = self._gui.create_control(frm_item, lblsum_xml, level)
-        self._gui.assemble_control(lbl_sum, {"layout":"grid",
+        _, lbl_sum = self._app.create_control(frm_item, lblsum_xml, level)
+        self._app.assemble_control(lbl_sum, {"layout":"grid",
             "grid":"{'row':0,'column':2,'rowspan':2,'sticky':'w'}"}, f"{'  '*level}")
 
-        self._gui.assemble_control(frm_item, {"layout": "pack",
+        self._app.assemble_control(frm_item, {"layout": "pack",
             "pack": f"{{'side':'top','pady':1,'padx':({item_padx1},{item_padx2})}}"},
             f"{'  '*(level-1)}")
 
@@ -340,7 +344,7 @@ class HourTab(Container):
                 pady1 = 10
             else:
                 pady1 = 5
-            self._gui.assemble_control(frmgroup, {"layout": "pack",
+            self._app.assemble_control(frmgroup, {"layout": "pack",
                 "pack":f"{{'side':'top','pady':({pady1},5),'fill':'x'}}"}, f"{'  '*(2-1)}")
 
     def _get_imagepath(self, group: int, index: int):
@@ -364,7 +368,7 @@ class HourTab(Container):
         Returns:
             object: _description_
         """
-        return self._gui.get_control(idctrl)
+        return self._app.get_control(idctrl)
 
     def show_selclockdlg(self, owner: Container | None = None,
             x: int = 0, y: int = 0, **kwargs: object):
@@ -375,7 +379,7 @@ class HourTab(Container):
             y (type): _description_
             kwargs (type): _description_
         """
-        self._selclock_dlg.do_show(owner, x, y, **kwargs)
+        self._selclock_dlg.do_show(owner, (x, y), **kwargs)
         return self._clkstr
 
     def _selclockdlg_beforego(self, **kwargs: object):
@@ -421,7 +425,7 @@ class HourTab(Container):
             x (type): _description_
             y (type): _description_
         """
-        self._selschedule_dlg.do_show(owner, x, y, **kwargs)
+        self._selschedule_dlg.do_show(owner, (x, y), **kwargs)
         return self._schedulestr
 
     def _str2duration(self, duration_str: str):
@@ -509,10 +513,10 @@ class HourTab(Container):
             y (type): _description_
             kwargs (type): _description_
         """
-        dlg_id = "dlgRecordHour"
-        dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
-        dlg = RecordHourDlg(self._gui, dlg_cfg)
-        dlg.do_show(owner, x, y, **kwargs)
+        # dlg_id = "dlgRecordHour"
+        # dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
+        dlg = RecordHourDlg(self, self._recordlg_cfg, self._app)
+        dlg.do_show(owner, (x, y), **kwargs)
 
     def show_hourdetaildlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
             **kwargs: object):
@@ -523,10 +527,10 @@ class HourTab(Container):
             y (type): _description_
             kwargs (type): _description_
         """
-        dlg_id = "dlgHourDetail"
-        dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
-        dlg = HourDetailDlg(self._gui, dlg_cfg)
-        dlg.do_show(owner, x, y, **kwargs)
+        # dlg_id = "dlgHourDetail"
+        # dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
+        dlg = HourDetailDlg(self._app, self._detaildlg_cfg)
+        dlg.do_show(owner, (x, y), **kwargs)
 
     def show_edithourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
             **kwargs: object):
@@ -537,10 +541,10 @@ class HourTab(Container):
             y (type): _description_
             kwargs (type): _description_
         """
-        dlg_id = "dlgEditHour"
-        dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
-        dlg = EditHourDlg(self._gui, dlg_cfg)
-        dlg.do_show(owner, x, y, **kwargs)
+        # dlg_id = "dlgEditHour"
+        # dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
+        dlg = EditHourDlg(self._app, self._editdlg_cfg)
+        dlg.do_show(owner, (x, y), **kwargs)
 
     def modify_clock(self, hid: int, eid: int, clk_time: datetime.time, custom: DayType):
         cycbgn_dtime = datetime.datetime.now()
@@ -574,7 +578,7 @@ class HourTab(Container):
             hid = int(idmsg[8: -(len_eid + 1)])
             eid = int(idmsg[-len_eid: ])
             x, y = cast(tuple[int, int], kwargs["mousepos"])
-            lbl_clock = cast(LabelCtrl, self._gui.get_control(idmsg))
+            lbl_clock = cast(LabelCtrl, self._app.get_control(idmsg))
             oldclkstr = lbl_clock.get_text()
             kwargs.update({"clkstr": oldclkstr})
             clkstr = self.show_selclockdlg(self, x+20, y+20, id=hid, eid=eid, **kwargs)
@@ -669,14 +673,14 @@ class HourTab(Container):
                     if len(children) > 0:
                         return False, f"Couldn't delete {detail['name']} wtih children"
 
-                    self._gui.delete_control(f"frmItem{hid}")
-                    self._gui.delete_control(f"btnItem{hid}")
-                    self._gui.delete_control(f"lblItem{hid}")
-                    self._gui.delete_control(f"btnClock{hid}")
-                    self._gui.delete_control(f"lblSum{hid}")
+                    self._app.delete_control(f"frmItem{hid}")
+                    self._app.delete_control(f"btnItem{hid}")
+                    self._app.delete_control(f"lblItem{hid}")
+                    self._app.delete_control(f"btnClock{hid}")
+                    self._app.delete_control(f"lblSum{hid}")
                     fid = detail["fid"]
                     if fid == -1:
-                        self._gui.delete_control(f"frmGroup{hid}")
+                        self._app.delete_control(f"frmGroup{hid}")
 
                     self._hoursdb.del_plan(hid)
 

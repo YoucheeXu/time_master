@@ -4,23 +4,28 @@ import xml.etree.ElementTree as et
 from copy import deepcopy
 from typing import cast, override
 
-from pygui_simple.tkcalendar import CalendarCtrl
-from pygui_simple.tkscrollpicker import TimeScrollPickerCtrl
-from pygui_simple.tkslideswitch import SlideSwitchCtrl
-from pygui_simple.tkwin import DialogCtrl, EntryCtrl, LabelCtrl, tkWin
+from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.tkcontrols import (
+    CalendarCtrl,
+    EntryCtrl,
+    LabelCtrl,
+    SlideSwitchCtrl,
+    TimeScrollPickerCtrl,
+)
+from pygui_simple.winbasic import Widget, WinBasic
 
 from src.database.time_database_type import TimeUnit, date2str, str2time, time2str
 from src.todo.dialog_repeat_cycle import RepeatCycleDlg
 from src.todo.todo_type import Todo
 
 
-class EditTodoDialog(DialogCtrl):
+class EditTodoDialog(tkDialogCtrl):
     """_summary_
 
     Attributes:
         _variable_ (_type_): _description_
     """
-    def __init__(self, app: tkWin, dlg_cfg: et.Element):
+    def __init__(self, parent: Widget, dlg_cfg: et.Element, app: WinBasic):
         """_summary_
 
         Args:
@@ -29,7 +34,9 @@ class EditTodoDialog(DialogCtrl):
         """
         self._todo: Todo | None = None
         self._todo_old: Todo | None = None
-        super().__init__(app, dlg_cfg)
+        super().__init__(parent, dlg_cfg, app)
+
+        self._repeatcycledlg_cfg: et.Element = app.read_customctrlcfg("resources\\RepeatCycleDlg.xml")
 
     @override
     def _beforego(self, **kwargs: object):
@@ -37,10 +44,10 @@ class EditTodoDialog(DialogCtrl):
         self._todo_old = deepcopy(self._todo)
 
         tududata = self._todo["data"]
-        entry_name = cast(EntryCtrl, self._app.get_control("txtNameEditTodo"))
-        entry_name.set_val(tududata["name"])
-        entry_note = cast(EntryCtrl, self._app.get_control("txtNoteEditTodo"))
-        entry_note.set_val(tududata["note"])
+        entry_name = cast(EntryCtrl, self.get_control("txtNameEditTodo"))
+        entry_name.set_text(tududata["name"])
+        entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
+        entry_note.set_text(tududata["note"])
 
         if tududata["reminder_id"] > 0:
             reminder_info = tududata["reminder_infos"][self._todo["reminder_idx"]]
@@ -73,9 +80,9 @@ class EditTodoDialog(DialogCtrl):
 
         tududata = self._todo["data"]
         entry_name = cast(EntryCtrl, self._app.get_control("txtNameEditTodo"))
-        tududata["name"] = entry_name.get_val()
+        tududata["name"] = entry_name.get_text()
         entry_note = cast(EntryCtrl, self._app.get_control("txtNoteEditTodo"))
-        tududata["note"] = entry_note.get_val()
+        tududata["note"] = entry_note.get_text()
 
         # date: datetime.date | None = None
         # lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
@@ -115,7 +122,7 @@ class EditTodoDialog(DialogCtrl):
         _ = self._owner.process_message("ModifyTodo", todo=self._todo)
         # pv(self._owner)
 
-        return True, ""
+        self.destroy(confirm=True, **kwargs)
 
     @override
     def process_message(self, idmsg: str, **kwargs: object):
@@ -174,10 +181,11 @@ class EditTodoDialog(DialogCtrl):
                     lbl = cast(LabelCtrl, self.get_control(idctrl="lblSelCycleEditTodo"))
                     cycle_info = lbl.get_text()
                     x, y = cast(tuple[int, int], kwargs["mousepos"])
-                    dlg_id = "dlgRepeatCycle"
-                    dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-                    dlg = RepeatCycleDlg(self._app, dlg_cfg)
-                    dlg.do_show(self, x+20, y+20, cycle_info=cycle_info)
+                    # dlg_id = "dlgRepeatCycle"
+                    # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
+                    # dlg = RepeatCycleDlg(self._app, dlg_cfg)
+                    dlg = RepeatCycleDlg(self._app, self._repeatcycledlg_cfg, self._app)
+                    dlg.do_show(self, (x+20, y+20), cycle_info=cycle_info)
                 case "ModifyCycle":
                     assert self._todo is not None
                     cycle_info = cast(str, kwargs["cycle_info"])
