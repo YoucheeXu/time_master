@@ -6,20 +6,20 @@ from functools import partial
 from tkinter import ttk
 from typing import cast, override
 
-from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.dialogctrl import DialogCtrl, tkDialogCtrl
 from pygui_simple.tkwin.tkcontrols import (
     FrameCtrl,
     LabelCtrl,
     ScrollPickerCtrl,
 )
-from pygui_simple.winbasic import Widget, WinBasic
+from pygui_simple.winbasic import Widget, WinBasic, on_message
 
 from src.database.time_database_type import TimeUnit
 
 
 class RepeatCycleDlg(tkDialogCtrl):
-    def __init__(self, parent: Widget, dlg_cfg: et.Element, app: WinBasic):
-        super().__init__(parent, dlg_cfg, app)
+    def __init__(self, parent: Widget, dlg_cfg: et.Element, owner: WinBasic):
+        super().__init__(parent, dlg_cfg, owner)
 
         # Weekday list
         self.weekdays: list[str] = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
@@ -216,49 +216,53 @@ class RepeatCycleDlg(tkDialogCtrl):
         self._create_date_selection_card(frm_month)
         frm_month.hide()
 
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        # kwargs.update(self._extral_msg)
-        if self.alive:
-            match idmsg:
-                case "lblSelEveryRepeatCycle":
-                    spr_ctrl = cast(ScrollPickerCtrl[int], self.get_control("sprEveryRepeatCycle"))
-                    spr_ctrl.hide(spr_ctrl.visible)
-                case "sprEveryRepeatCycle":
-                    val = cast(int, kwargs["val"])
-                    lbl_every = cast(LabelCtrl, self.get_control("lblSelEveryRepeatCycle"))
-                    lbl_every.set_text(str(val))
-                    lbl_info = cast(LabelCtrl, self.get_control(idctrl="lblInfoRepeatCycle"))
-                    if val == 0:
-                        lbl_info.set_text("Never")
-                    else:
-                        lbl_frq = cast(LabelCtrl, self.get_control("lblSelFrqRepeatCycle"))
-                        frq = lbl_frq.get_text()
+    @on_message("lblSelEveryRepeatCycle")
+    def on_show_hide_repeatcycle(self, **_: object):
+        spr_ctrl = cast(ScrollPickerCtrl[int], self.get_control("sprEveryRepeatCycle"))
+        spr_ctrl.hide(spr_ctrl.visible)
 
-                        lbl_info.set_text(f"Every {val} {frq}")
-                case "lblSelFrqRepeatCycle":
-                    spr_ctrl = cast(ScrollPickerCtrl[str], self.get_control("sprFrqRepeatCycle"))
-                    spr_ctrl.hide(spr_ctrl.visible)
-                case "sprFrqRepeatCycle":
-                    val = cast(str, kwargs["val"])
-                    lbl_every = cast(LabelCtrl, self.get_control("lblSelFrqRepeatCycle"))
-                    lbl_every.set_text(val)
-                    
-                    frm_week = cast(FrameCtrl, self.get_control("frmWeekCustomRepeatCycle"))
-                    frm_month = cast(FrameCtrl, self.get_control("frmMonthCustomRepeatCycle"))
-                    if val == "Week":
-                        frm_month.hide()
-                        frm_week.show()
-                    elif val == "Month":
-                        frm_week.hide()
-                        frm_month.show()
-                    else:
-                        frm_week.hide()
-                        frm_month.hide()
-                case _:
-                    return super().process_message(idmsg, **kwargs)
-            return True
-        return super().process_message(idmsg, **kwargs)                    
+    @on_message("sprEveryRepeatCycle")
+    def on_moidfy_repeatcycle(self, **kwargs: object):
+        val = cast(int, kwargs["val"])
+        lbl_every = cast(LabelCtrl, self.get_control("lblSelEveryRepeatCycle"))
+        lbl_every.set_text(str(val))
+        lbl_info = cast(LabelCtrl, self.get_control(idctrl="lblInfoRepeatCycle"))
+        if val == 0:
+            lbl_info.set_text("Never")
+        else:
+            lbl_frq = cast(LabelCtrl, self.get_control("lblSelFrqRepeatCycle"))
+            frq = lbl_frq.get_text()
+
+            lbl_info.set_text(f"Every {val} {frq}")
+
+        return True
+
+    @on_message("lblSelFrqRepeatCycle")
+    def on_show_hide_frqcylce(self, **_: object):
+        spr_ctrl = cast(ScrollPickerCtrl[str], self.get_control("sprFrqRepeatCycle"))
+        spr_ctrl.hide(spr_ctrl.visible)
+
+        return True
+
+    @on_message("sprFrqRepeatCycle")
+    def on_moidfy_frqcycle(self, **kwargs: object):
+        val = cast(str, kwargs["val"])
+        lbl_every = cast(LabelCtrl, self.get_control("lblSelFrqRepeatCycle"))
+        lbl_every.set_text(val)
+        
+        frm_week = cast(FrameCtrl, self.get_control("frmWeekCustomRepeatCycle"))
+        frm_month = cast(FrameCtrl, self.get_control("frmMonthCustomRepeatCycle"))
+        if val == "Week":
+            frm_month.hide()
+            frm_week.show()
+        elif val == "Month":
+            frm_week.hide()
+            frm_month.show()
+        else:
+            frm_week.hide()
+            frm_month.hide()
+
+        return True
 
     @override
     def _confirm(self, **kwargs: object):
@@ -274,9 +278,9 @@ class RepeatCycleDlg(tkDialogCtrl):
         _ = self._owner.process_message("ModifyCycle", cycle_info=cycle_info, every=every, frq=frq)
 
         self.destroy(confirm=True, **kwargs)
-
+  
     @override
     def _cancel(self, **kwargs: object):
         # po(f"{self._idself} cancel")
 
-        self.destroy(confirm=True, **kwargs)
+        self.destroy(confirm=False, **kwargs)

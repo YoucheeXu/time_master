@@ -12,7 +12,7 @@ from pygui_simple.tkwin.tkcontrols import (
     SlideSwitchCtrl,
     TimeScrollPickerCtrl,
 )
-from pygui_simple.winbasic import Widget, WinBasic
+from pygui_simple.winbasic import Widget, WinBasic, on_message
 
 from src.database.time_database_type import TimeUnit, date2str, str2time, time2str
 from src.todo.dialog_repeat_cycle import RepeatCycleDlg
@@ -124,80 +124,101 @@ class EditTodoDialog(tkDialogCtrl):
 
         self.destroy(confirm=True, **kwargs)
 
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        if self.alive:
-            kwargs.update(self._extral_msg)
-            match idmsg:
-                case "lblSelDateEditTodo":
-                    lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
-                    calendar = cast(CalendarCtrl, self.get_control("cadDateEditTodo"))
-                    if lbl_date.get_text():
-                        calendar.hide(calendar.visible)
-                        # slideswitch = cast(SlideSwitchCtrl, self.get_control("slsDateEditTodo"))
-                        # slideswitch.set_state(calendar.visible)
-                case "slsDateEditTodo":
-                    val = cast(bool, kwargs['val'])
-                    calendar = cast(CalendarCtrl, self.get_control("cadDateEditTodo"))
-                    if not val:
-                        calendar.cancel_select()
-                        lbl = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
-                        lbl.set_text("")
-                    calendar.hide(not val)
-                case "cadDateEditTodo":
-                    lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
-                    date = cast(datetime.date, kwargs['val'])
-                    # date_text = f"{date.year}年{date.month:02d}月{date.day:02d}日"
-                    # date_text = date.strftime("%B %d, %Y\t%A")
-                    date_text = date2str(date)
-                    lbl_date.set_text(date_text)
-                case "lblSelTimeEditTodo":
-                    lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
-                    time_scrollerpicker_ctrl = cast(TimeScrollPickerCtrl, self.get_control("tspTimeEditTodo"))
-                    if lbl_time.get_text():
-                        time_scrollerpicker_ctrl.hide(time_scrollerpicker_ctrl.visible)
-                        # slideswitch = cast(SlideSwitchCtrl, self.get_control("slsDateEditTodo"))
-                        # slideswitch.set_state(calendar.visible)
-                case "slsTimeEditTodo":
-                    val = cast(bool, kwargs['val'])
-                    time_scrollerpicker_ctrl = cast(TimeScrollPickerCtrl, self.get_control("tspTimeEditTodo"))
-                    if not val:
-                        lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
-                        lbl_time.set_text("")
-                    time_scrollerpicker_ctrl.hide(not val)
-                case "tspTimeEditTodo":
-                    assert self._todo is not None
-                    lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
-                    time = cast(datetime.time, kwargs['val'])
-                    # time_text = time.strftime("%H:%M")
-                    time_text = time2str(time)
-                    lbl_time.set_text(time_text)
 
-                    reminder = self._todo["data"]["reminder"]
-                    assert reminder is not None
-                    # reminder["clk_time"] = datetime.datetime.strptime(lbl_time.get_text(), "%H:%M").time()
-                    reminder["clk_time"] = str2time(lbl_time.get_text())
-                case "lblSelCycleEditTodo":
-                    lbl = cast(LabelCtrl, self.get_control(idctrl="lblSelCycleEditTodo"))
-                    cycle_info = lbl.get_text()
-                    x, y = cast(tuple[int, int], kwargs["mousepos"])
-                    # dlg_id = "dlgRepeatCycle"
-                    # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-                    # dlg = RepeatCycleDlg(self._app, dlg_cfg)
-                    dlg = RepeatCycleDlg(self._app, self._repeatcycledlg_cfg, self._app)
-                    dlg.do_show(self, (x+20, y+20), cycle_info=cycle_info)
-                case "ModifyCycle":
-                    assert self._todo is not None
-                    cycle_info = cast(str, kwargs["cycle_info"])
-                    lbl = cast(LabelCtrl, self.get_control(idctrl="lblSelCycleEditTodo"))
-                    lbl.set_text(cycle_info)
+    @on_message("lblSelDateEditTodo")
+    def on_switch_select_date(self, **_: object):
+        lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
+        calendar = cast(CalendarCtrl, self.get_control("cadDateEditTodo"))
+        if lbl_date.get_text():
+            calendar.hide(calendar.visible)
+            # slideswitch = cast(SlideSwitchCtrl, self.get_control("slsDateEditTodo"))
+            # slideswitch.set_state(calendar.visible)
 
-                    reminder = self._todo["data"]["reminder"]
-                    assert reminder is not None
-                    reminder["every"] = cast(int, kwargs["every"])
-                    reminder["unit"] = cast(TimeUnit, kwargs["frq"])
-                    # pv(self._todo_dict)
-                case _:
-                    return super().process_message(idmsg, **kwargs)
-            return True
-        return super().process_message(idmsg, **kwargs)
+        return True
+
+    @on_message("slsDateEditTodo")
+    def on_switch_date(self, **kwargs: object):
+        val = cast(bool, kwargs['val'])
+        calendar = cast(CalendarCtrl, self.get_control("cadDateEditTodo"))
+        if not val:
+            calendar.cancel_select()
+            lbl = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
+            lbl.set_text("")
+        calendar.hide(not val)
+
+        return True
+
+    @on_message("cadDateEditTodo")
+    def on_select_date(self, **kwargs: object):
+        lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
+        date = cast(datetime.date, kwargs['val'])
+        # date_text = f"{date.year}年{date.month:02d}月{date.day:02d}日"
+        # date_text = date.strftime("%B %d, %Y\t%A")
+        date_text = date2str(date)
+        lbl_date.set_text(date_text)
+
+        return True
+
+    @on_message("lblSelTimeEditTodo")
+    def on_switch_select_time(self, **_: object):
+        lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
+        time_scrollerpicker_ctrl = cast(TimeScrollPickerCtrl, self.get_control("tspTimeEditTodo"))
+        if lbl_time.get_text():
+            time_scrollerpicker_ctrl.hide(time_scrollerpicker_ctrl.visible)
+            # slideswitch = cast(SlideSwitchCtrl, self.get_control("slsDateEditTodo"))
+            # slideswitch.set_state(calendar.visible)
+
+        return True
+
+    @on_message("slsTimeEditTodo")
+    def on_switch_time(self, **kwargs: object):
+        val = cast(bool, kwargs['val'])
+        time_scrollerpicker_ctrl = cast(TimeScrollPickerCtrl, self.get_control("tspTimeEditTodo"))
+        if not val:
+            lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
+            lbl_time.set_text("")
+        time_scrollerpicker_ctrl.hide(not val)
+
+        return True
+
+    @on_message("tspTimeEditTodo")
+    def on_select_time(self, **kwargs: object):
+        assert self._todo is not None
+        lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
+        time = cast(datetime.time, kwargs['val'])
+        # time_text = time.strftime("%H:%M")
+        time_text = time2str(time)
+        lbl_time.set_text(time_text)
+
+        reminder = self._todo["data"]["reminder"]
+        assert reminder is not None
+        # reminder["clk_time"] = datetime.datetime.strptime(lbl_time.get_text(), "%H:%M").time()
+        reminder["clk_time"] = str2time(lbl_time.get_text())
+
+        return True
+
+    @on_message("lblSelCycleEditTodo")
+    def on_select_cycle(self, **kwargs: object):
+        lbl = cast(LabelCtrl, self.get_control(idctrl="lblSelCycleEditTodo"))
+        cycle_info = lbl.get_text()
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        # dlg_id = "dlgRepeatCycle"
+        # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
+        dlg = RepeatCycleDlg(self, self._repeatcycledlg_cfg, self)
+        dlg.do_show(self, (x+20, y+20), cycle_info=cycle_info)
+
+        return True
+
+    @on_message("ModifyCycle")
+    def on_modify_cycle(self, **kwargs: object):
+        assert self._todo is not None
+        cycle_info = cast(str, kwargs["cycle_info"])
+        lbl = cast(LabelCtrl, self.get_control(idctrl="lblSelCycleEditTodo"))
+        lbl.set_text(cycle_info)
+
+        reminder = self._todo["data"]["reminder"]
+        assert reminder is not None
+        reminder["every"] = cast(int, kwargs["every"])
+        reminder["unit"] = cast(TimeUnit, kwargs["frq"])
+
+        return True

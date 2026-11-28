@@ -8,7 +8,7 @@ import xml.etree.ElementTree as et
 from typing import cast, override
 
 from pygui_simple.tkwin.tkcontrol import tkControl
-from pygui_simple.winbasic import Container, WinBasic
+from pygui_simple.winbasic import Container, WinBasic, on_message
 
 from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
@@ -176,77 +176,91 @@ class TodoTab(Container):
             today_todos |= tudus
             self._active_page.todos = today_todos
 
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        match idmsg:
-            case "ShowMainPage":
-                self._main_pages_frame.tkraise()
-                self._active_page = None
-            case "ShowPage":
-                page_name = cast(str, kwargs["page"])
-                self._show_page(page_name)
-            case "lblTitleToday":
-                self._show_page("TodayTodo")
-            case "lblNumberToday":
-                self._show_page("TodayTodo")
-            case "OpenEditTodoDlg":
-                # tudu_dict = cast(TodoDict, kwargs['todo_dict'])
-                x, y = cast(tuple[int, int], kwargs['mousepos'])
-                self.open_todo_detail_dlg(x, y, **kwargs)
-            case "NewTodo":
-                plandata = cast(PlanDataDict, kwargs["plandata"])
-                reminderdata: ReminderDataDict = cast(ReminderDataDict, kwargs["reminderdata"])
-                tid = self._todos_db.add_plan(**plandata)
-                _ = self._todos_db.add_reminder(tid, 0, **reminderdata)
-                tudu = cast(TodoData, kwargs['tododata'])
-                self._todos[tid] = tudu
-                return tid
-            case "ModifyTodo":
-                tudu = cast(Todo, kwargs["todo"])
-                
-                tududata = tudu["data"]
-                plandata: PlanDataDict = {
-                    "name": tududata["name"],
-                    "note": tududata["note"],
-                    "tags": tududata["tags"],
-                    "iid": None,
-                    "fid": tududata["fid"],
-                    "reminders": {},
-                    "action": ActTyp.NOACTION,
-                    "status": tududata["status"],
-                    "location": None,
-                    "sums": 0
-                }
 
-                tid = tudu["tid"]
-                # _ = self._todos_db.modify_plan(tid, **plandata)
-                if eid := tududata["reminder_id"]:
-                    reminderdata = tududata["reminder"]
-                    if self._todos[tid]["reminder_id"]:
-                        _ = self._todos_db.del_reminder(tid, 0)
-                        _ = self._todos_db.add_reminder(tid, eid, **reminderdata)
-                    else:
-                        _ = self._todos_db.modify_reminder(tid, eid, **reminderdata)
-                    clock_time = reminderdata["clk_time"]
-                    assert clock_time is not None
-                    cycbgn_dtime = reminderdata["cycbgn_dtime"]
-                    assert cycbgn_dtime is not None
-                    if eid in self._schedule.events:
-                        _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tududata["name"], 
-                            reminderdata["every"], reminderdata["unit"], reminderdata["custom"], reminderdata["cycend_dtime"])
-                    else:
-                        self._schedule.add_event(eid, tududata["name"], clock_time, reminderdata["every"],
-                        reminderdata["unit"], reminderdata["custom"],
-                        cycbgn_dtime, reminderdata["cycend_dtime"],
-                        ActTyp.DRIPPING_WATER)
+    @on_message("ShowPage")
+    def on_show_page(self, **kwargs: object):
+        page_name = cast(str, kwargs["page"])
+        self._show_page(page_name)
 
-                self._todos[tid] = tudu["data"]
-                self._update_page()
+        return True
 
-                if self._active_page:
-                    self._active_page.refresh_todos()
-            case _:
-                return None
+    @on_message("ShowMainPage")
+    def on_show_mainpage(self, **_: object):
+        self._main_pages_frame.tkraise()
+        self._active_page = None
+
+        return True
+
+    @on_message("lblTitleToday", "lblNumberToday")
+    def on_show_todaypage(self, **_: object):
+        self._show_page("TodayTodo")
+
+        return True
+
+    @on_message("OpenEditTodoDlg")
+    def on_show_editdlg(self, **kwargs: object):
+        # tudu_dict = cast(TodoDict, kwargs['todo_dict'])
+        x, y = cast(tuple[int, int], kwargs['mousepos'])
+        self.open_todo_detail_dlg(x, y, **kwargs)
+
+        return True
+
+    @on_message("NewTodo")
+    def on_new_todo(self, **kwargs: object):
+        plandata = cast(PlanDataDict, kwargs["plandata"])
+        reminderdata: ReminderDataDict = cast(ReminderDataDict, kwargs["reminderdata"])
+        tid = self._todos_db.add_plan(**plandata)
+        _ = self._todos_db.add_reminder(tid, 0, **reminderdata)
+        tudu = cast(TodoData, kwargs['tododata'])
+        self._todos[tid] = tudu
+        return tid
+
+    @on_message("ModifyTodo")
+    def on_modify_todo(self, **kwargs: object):
+        tudu = cast(Todo, kwargs["todo"])
+
+        tududata = tudu["data"]
+        # plandata: PlanDataDict = {
+        #     "name": tududata["name"],
+        #     "note": tududata["note"],
+        #     "tags": tududata["tags"],
+        #     "iid": None,
+        #     "fid": tududata["fid"],
+        #     "reminders": {},
+        #     "action": ActTyp.NOACTION,
+        #     "status": tududata["status"],
+        #     "location": None,
+        #     "sums": 0
+        # }
+
+        tid = tudu["tid"]
+        # _ = self._todos_db.modify_plan(tid, **plandata)
+        if eid := tududata["reminder_id"]:
+            reminderdata = tududata["reminder"]
+            if self._todos[tid]["reminder_id"]:
+                _ = self._todos_db.del_reminder(tid, 0)
+                _ = self._todos_db.add_reminder(tid, eid, **reminderdata)
+            else:
+                _ = self._todos_db.modify_reminder(tid, eid, **reminderdata)
+            clock_time = reminderdata["clk_time"]
+            assert clock_time is not None
+            cycbgn_dtime = reminderdata["cycbgn_dtime"]
+            assert cycbgn_dtime is not None
+            if eid in self._schedule.events:
+                _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tududata["name"], 
+                    reminderdata["every"], reminderdata["unit"], reminderdata["custom"], reminderdata["cycend_dtime"])
+            else:
+                self._schedule.add_event(eid, tududata["name"], clock_time, reminderdata["every"],
+                reminderdata["unit"], reminderdata["custom"],
+                cycbgn_dtime, reminderdata["cycend_dtime"],
+                ActTyp.DRIPPING_WATER)
+
+        self._todos[tid] = tudu["data"]
+        self._update_page()
+
+        if self._active_page:
+            self._active_page.refresh_todos()
+
         return True
 
     @override
