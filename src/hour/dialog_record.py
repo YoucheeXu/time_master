@@ -2,7 +2,7 @@ import datetime
 import xml.etree.ElementTree as et
 from typing import cast, override
 
-from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
+from pygui_simple.tkwin.dialogctrl import DialogCtrl
 from pygui_simple.tkwin.scrollpickerctrl import (
     DateScrollPickerDialog,
     TimeScrollPickerDialog,
@@ -18,7 +18,7 @@ from src.database.time_database_type import (
 )
 
 
-class RecordHourDlg(tkDialogCtrl):
+class RecordHourDlg(DialogCtrl):
     """ _summary_
 
     """
@@ -29,7 +29,23 @@ class RecordHourDlg(tkDialogCtrl):
             app (tkWin): _description_
             dlg_cfg (et.Element): _description_
         """
-        super().__init__(parent, dlg_cfg, owner)
+        self._app: WinBasic = owner
+        attr_dict: dict[str, str] = dlg_cfg.attrib
+        # super().__init__(app, dlg_cfg)
+        super().__init__(parent, attr_dict.get("text", ""), int(attr_dict["Width"]), int(attr_dict["Height"]))
+
+        self._subctrlcfg_list: list[et.Element] = list(dlg_cfg)
+
+    @property
+    @override
+    def path(self) -> str:
+        return self._app.path
+
+    @override
+    def _construct_children(self) -> None:
+        for sub_ctrl in self._subctrlcfg_list:
+            _ = self.create_controls(self._main_frame, sub_ctrl, 1)
+        return super()._construct_children()
 
     @override
     def _beforego(self, **kwargs: object):
