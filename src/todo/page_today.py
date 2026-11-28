@@ -1,11 +1,9 @@
-from __future__ import annotations
-
 import datetime
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 from typing import TypedDict, cast, override
 
-from pygui_simple.winbasic import Container
+from pygui_simple.winbasic import Widget, WinBasic
 from pyutilities_simple.logit import po
 
 from src.database.time_database_type import (
@@ -43,11 +41,10 @@ class ReminderGroups(TypedDict):
     afternoon: ReminderDataDict
     evening: ReminderDataDict
 
-# TODO: use ScrollableFrameCtrl instead
 # FIXME: Drag-and-drop sorting is not working properly. 
 class TodayTodoPage(BaseTodoPage):
-    def __init__(self, parent: tk.Frame, owner: Container, name: str, page_title: str):
-        super().__init__(parent, owner, name, page_title)
+    def __init__(self, parent: Widget, owner: WinBasic, title: str):
+        super().__init__(parent, owner, title)
 
         self._editing_todo_id: int | None = None
 
@@ -62,41 +59,6 @@ class TodayTodoPage(BaseTodoPage):
 
         self._wrapper: tk.Frame # TODO
 
-        # setup_todo_list
-        # List container
-        list_frame = tk.Frame(self._content_frame, bg=COLORS["background"])
-        list_frame.pack(fill="both", expand=True, padx=0, pady=0)
-
-        # Scrollbar
-        scrollbar = ttk.Scrollbar(list_frame, orient="vertical")
-        scrollbar.pack(side="right", fill="y")
-
-        # Canvas for scrollable content
-        self._canvas: tk.Canvas = tk.Canvas(
-            list_frame, bg=COLORS["background"], width=400,
-            yscrollcommand=scrollbar.set, highlightthickness=0
-        )
-        self._canvas.pack(side="left", fill="both", expand=True)
-        _ = scrollbar.config(command=self._canvas.yview)
-
-        # container (inside canvas)
-        self._todo_container: tk.Frame = tk.Frame(self._canvas, bg=COLORS["background"], width=400)
-        _ = self._canvas.create_window((0, 0), window=self._todo_container, anchor="nw", width=400)
-
-        # Update scroll region when content changes
-        def update_scrollregion(event: tk.Event[tk.Frame] | None) -> None:
-            if self._canvas:
-                _ = self._canvas.configure(scrollregion=self._canvas.bbox("all"))
-        _ = self._todo_container.bind("<Configure>", update_scrollregion)
-
-        # Render todo list (delayed)
-        # _ = self._gui.win.after(100, self.render_todo_list)
-
-        # Bind global events
-        # _ = self._gui.win.bind("<Configure>", self.on_window_resize)
-        # _ = self._gui.win.bind("<Button-1>", self.on_global_click)
-        _ = self._canvas.bind("<Button-1>", self.on_global_click)
-
         # setup_stats_bar:
         # stats_frame = tk.Frame(self.content_frame, bg=COLORS["background"], height=40)
         # stats_frame.pack(fill="x", padx=20, pady=10)
@@ -107,8 +69,10 @@ class TodayTodoPage(BaseTodoPage):
         # )
         # self._stats_label.pack(anchor="w")
 
+        self._todo_container: tk.Frame = cast(tk.Frame, self._scrollable_frame.control)
+
         # setup_add_todo
-        add_frame = tk.Frame(self._content_frame, bg=COLORS["background"], height=60)
+        add_frame = tk.Frame(cast(tk.Widget, self._content_frame.control), bg=COLORS["background"], height=60)
         add_frame.pack(fill="x", padx=15, pady=10)
 
         # Input field
@@ -246,16 +210,14 @@ class TodayTodoPage(BaseTodoPage):
 
             for idx, todo in enumerate(tudus_in_group):
                 show_divider = (idx < len(tudus_in_group) - 1)
-                tudu_item = TodoItem(self._todo_container, todo, self, show_divider)
+                tudu_item = TodoItem(self._todo_container, todo, self, width=self._width, show_divider=show_divider)
                 self._todo_items[todo["tid"]] = tudu_item
 
         # Update scroll region
         self._todo_container.update_idletasks()
-        if self._canvas:
-            _ = self._canvas.configure(scrollregion=self._canvas.bbox("all"))
 
     @override
-    def refresh_todos(self):
+    def refresh(self):
         self._todo_items.clear()
         self.render_todo_list()
         # self.update_stats()
@@ -326,7 +288,14 @@ class TodayTodoPage(BaseTodoPage):
         for tudu_item in self._todo_items.values():
             tudu_item.tick()
 
-    def on_global_click(self, _: tk.Event):
+    @override
+    def _on_global_click(self, event: tk.Event):
+        self._todo_entry.delete(0, tk.END)
+        self._todo_entry.insert(0, self._placeholder_text)
+        _ = self._todo_entry.config(fg=COLORS["placeholder"])
+
+        cast(tk.Widget, self._scrollable_frame.control).focus()
+
         if not self._editing_todo_id:
             return
 
@@ -388,7 +357,7 @@ class TodayTodoPage(BaseTodoPage):
         self._wrapper.place(y=self._wrapper.winfo_y() + dy)
 
         # Find nearest todo item
-        # todo_items: list[tk.Frame] = [w for w in self._todo_container.winfo_children() if hasattr(w, "todo_id")]
+        # tudu_items: list[tk.Frame] = [w for w in self._todo_container.winfo_children() if hasattr(w, "todo_id")]
         tudu_items = [w for w in self._todo_container.winfo_children() if hasattr(w, "todo_id")]
         current_y: int = self._wrapper.winfo_y() + SWIPE_CONFIG["placeholder_height"] // 2
 
@@ -470,7 +439,7 @@ class TodayTodoPage(BaseTodoPage):
         if reminder_idx == -1:
             del self._todos_data[tid]
 
-        self.refresh_todos()
+        self.refresh()
 
     @override
     def process_message(self, idmsg: str, **kwargs: object):
@@ -498,9 +467,3 @@ class TodayTodoPage(BaseTodoPage):
             case _:
                 return self._owner.process_message(idmsg, **kwargs)
         return True
-
-    @override
-    def destroy(self, **kwargs: object):
-        """ _summary_
-        """
-        pass

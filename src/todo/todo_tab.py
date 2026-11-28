@@ -49,17 +49,20 @@ class TodoTab(Container):
         self._todos: TodosDict = {}
         self._eids: list[int] = []
 
-        self._active_page: BaseTodoPage | None = None
+        self._active_page_name: str | None = None
 
-        self._pages: list[BaseTodoPage] = []
+        self._pages: dict[str, BaseTodoPage] = {}
         # self._pages_frame: dict[str, tk.Frame] = {}
 
+        tudu_tab = self._app.get_control("tabTodo")
         parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
-        page = TodayTodoPage(parent, self, "TodayTodo", "Today")
-        self._pages.append(page)
+        page = TodayTodoPage(tudu_tab, self._app, "Today")
+        self._pages["TodayTodo"] = page
 
-        for page in self._pages:
-            page.frame.grid(row=0, column=0, sticky="nsew")
+        for page in self._pages.values():
+            # page.frame.grid(row=0, column=0, sticky="nsew")
+            page.assemble({"layout": "grid",
+                        "grid": "{'row':0, 'column':0, 'sticky':'nsew'}"})
         _ = parent.grid_rowconfigure(0, weight=1)
         _ = parent.grid_columnconfigure(0, weight=1)
 
@@ -149,17 +152,17 @@ class TodoTab(Container):
         editodo_dlg.do_show(self, (x, y), **kwargs)
 
     def _show_page(self, page_name: str):
-        for page in self._pages:
-            if page.name == page_name:
-                self._active_page = page
+        for name, page in self._pages.items():
+            if name == page_name:
+                self._active_page_name = name
                 self._update_page()
-                page.show_page()
+                page.show()
             else:
-                page.hide_page()
+                page.hide()
 
     def _update_page(self):
-        assert self._active_page is not None
-        page_name = self._active_page.name
+        assert self._active_page_name is not None
+        page_name = self._active_page_name
 
         if page_name == "TodayTodo":
             today_todos: TodosDict = {}
@@ -174,8 +177,7 @@ class TodoTab(Container):
 
             tudus = self._get_todos_by_day(now.date())
             today_todos |= tudus
-            self._active_page.todos = today_todos
-
+            self._pages[page_name].todos = today_todos
 
     @on_message("ShowPage")
     def on_show_page(self, **kwargs: object):

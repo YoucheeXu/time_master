@@ -12,8 +12,8 @@ from src.todo.todo_type import COLORS, FONT_CONFIG, SWIPE_CONFIG, Todo
 
 class TodoItem:
     def __init__(
-        self, parent: tk.Frame, todo: Todo, owner: Container,
-            show_divider: bool = True) -> None:
+        self, parent: tk.Frame, todo: Todo, owner: Container, *,
+            width: int = 390, show_divider: bool = True) -> None:
         self._parent: tk.Frame = parent
         self._owner: Container = owner
         self._show_divider: bool = show_divider
@@ -25,13 +25,13 @@ class TodoItem:
 
         # Core UI containers
         self._wrapper: tk.Frame = tk.Frame(
-            parent, bg=COLORS["background"], height=SWIPE_CONFIG["placeholder_height"], width=400
+            parent, bg=COLORS["background"], height=SWIPE_CONFIG["placeholder_height"], width=width
         )
         self._wrapper.pack(fill="x", pady=0)
         # self._wrapper.todo_id = todo_dict["tid"]
 
         self._content_frame: tk.Frame = tk.Frame(
-            self._wrapper, bg=COLORS["background"], height=SWIPE_CONFIG["placeholder_height"], width=400
+            self._wrapper, bg=COLORS["background"], height=SWIPE_CONFIG["placeholder_height"], width=width
         )
         self._content_frame.place(x=0, y=0, relwidth=1.0)
 
