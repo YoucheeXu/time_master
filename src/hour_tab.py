@@ -37,9 +37,8 @@ from pygui_simple.winbasic import Container, Dialog, Widget
 from pyutilities_simple.logit import po, pv
 
 from src.action_sys import ActTyp
-from src.schedule import Schedule
-from src.time_database import TimeDatabase
-from src.time_database_type import (
+from src.database.time_database import TimeDatabase
+from src.database.time_database_type import (
     DayType,
     IconTuple,
     PlanDataDict,
@@ -52,6 +51,7 @@ from src.time_database_type import (
     schedulestr2reminder,
     time2str,
 )
+from src.schedule import Schedule
 
 
 class HourTuple(NamedTuple):

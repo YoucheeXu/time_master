@@ -28,9 +28,8 @@ from pygui_simple.winbasic import Container, WinBasic
 from pyutilities_simple.logit import po, pv
 
 from src.action_sys import ActTyp
-from src.schedule import Schedule
-from src.time_database import TimeDatabase
-from src.time_database_type import (
+from src.database.time_database import TimeDatabase
+from src.database.time_database_type import (
     DayType,
     PlanDataDict,
     ReminderDataDict,
@@ -42,6 +41,7 @@ from src.time_database_type import (
     str2time,
     time2str,
 )
+from src.schedule import Schedule
 
 # --------------------------
 # Type Definitions & Config

@@ -5,9 +5,7 @@ import re
 import warnings
 from dataclasses import dataclass, field
 from enum import IntEnum, auto
-from typing import NamedTuple, TypedDict, TypeVar, cast
-
-from pyutilities_simple.logit import pv
+from typing import NamedTuple, TypedDict, TypeVar
 
 from src.action_sys import ActTyp
 

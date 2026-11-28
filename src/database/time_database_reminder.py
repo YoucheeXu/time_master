@@ -4,7 +4,7 @@ import datetime
 import json
 from typing import TypedDict, TypeGuard, cast
 
-from src.time_database_type import DayType, ReminderDataDict, TimeUnit
+from src.database.time_database_type import DayType, ReminderDataDict, TimeUnit
 
 ReminderCollection = dict[int, ReminderDataDict]
 
