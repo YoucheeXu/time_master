@@ -439,7 +439,6 @@ class HourTab(Container):
         cmb_selval = cast(ComboboxCtrl, self._selschedule_dlg.get_control("cmbSelVal"))
 
         schedule = schedulestr2reminder(schedule_str)
-        pv(schedule)
 
         unit = schedule["unit"]
         if unit == TimeUnit.DAY:
@@ -447,8 +446,10 @@ class HourTab(Container):
         elif unit == TimeUnit.WEEK:
             unit_str =  "Everyweek"
         else:
-            raise ValueError(f"don't supoort schedule: {unit!s}")
-        pv(unit_str)
+            pv(schedule)
+            unit_str = ""
+            # raise ValueError(f"don't supoort schedule: {unit!s}")
+ 
         cmb_selunit.set_val(unit_str)
 
         val = schedule["duration"]
