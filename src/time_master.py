@@ -8,7 +8,7 @@ from typing import cast
 
 from pygui_simple.tkwin import tkWin
 
-from src.hour_tab import HourTab
+from src.hour.hour_tab import HourTab
 from src.schedule import Schedule
 from src.todo_tab import TodoTab
 
