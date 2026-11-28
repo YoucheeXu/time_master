@@ -197,7 +197,7 @@ class TodoTab(Container):
     @on_message("ShowMainPage")
     def on_show_mainpage(self, **_: object):
         self._main_pages_frame.tkraise()
-        self._active_page = None
+        self._active_page_name = None
 
         return True
 
@@ -274,8 +274,8 @@ class TodoTab(Container):
         self._todos[tid] = tudu["data"]
         self._update_page()
 
-        if self._active_page:
-            self._active_page.refresh_todos()
+        if self._active_page_name:
+            self._pages[self._active_page_name].refresh()
 
         return True
 
