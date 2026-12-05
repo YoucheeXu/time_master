@@ -137,9 +137,6 @@ class HourDetailDlg(tkDialogCtrl):
 
         target_ydata: list[float] = [0] * 7
 
-        if len(detail["reminders"]) == 0:
-            return
-
         reminder = default_reminder_data()
         for rmd in detail["reminders"].values():
             if rmd["clk_time"] is None:
