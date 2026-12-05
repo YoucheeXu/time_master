@@ -79,9 +79,9 @@ class EditTodoDialog(tkDialogCtrl):
         assert self._todo_old is not None
 
         tududata = self._todo["data"]
-        entry_name = cast(EntryCtrl, self._app.get_control("txtNameEditTodo"))
+        entry_name = cast(EntryCtrl, self.get_control("txtNameEditTodo"))
         tududata["name"] = entry_name.get_text()
-        entry_note = cast(EntryCtrl, self._app.get_control("txtNoteEditTodo"))
+        entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
         tududata["note"] = entry_note.get_text()
 
         # date: datetime.date | None = None

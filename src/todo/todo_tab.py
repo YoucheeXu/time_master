@@ -8,7 +8,7 @@ import xml.etree.ElementTree as et
 from typing import cast, override
 
 from pygui_simple.tkwin.tkcontrol import tkControl
-from pygui_simple.winbasic import Container, WinBasic, on_message
+from pygui_simple.winbasic import WinBasic, on_message
 
 from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
@@ -30,11 +30,11 @@ from src.todo.todo_type import (
 )
 
 
-class TodoTab(Container):
-    """_summary_
+class TodoTab(WinBasic):
+    """ _summary_
 
     Attributes:
-        _gui (_type_): _description_
+        _app (_type_): _description_
         _schedule (_type_): _description_
         _todo_db (_type_): _description_
     """
@@ -45,7 +45,7 @@ class TodoTab(Container):
             owner (_type_): _description_
             schedule (_type_): _description_
         """
-        super().__init__()
+        super().__init__(owner.path)
 
         self._app: WinBasic = owner
         self._app.filter_message(self.process_message)
@@ -132,7 +132,7 @@ class TodoTab(Container):
             eid = todo["reminder_id"] 
             if eid == 0:
                 reminderdata = todo["reminder"]
-                assert reminderdata is not None
+                # assert reminderdata is not None
                 cycbgn_dtime = reminderdata["cycbgn_dtime"]
                 assert cycbgn_dtime is not None
                 if cycbgn_dtime.date() == day:
@@ -154,7 +154,7 @@ class TodoTab(Container):
     def open_todo_detail_dlg(self, x: int, y: int, **kwargs: object) -> None:
         # dlg_id = "dlgEditTodo"
         # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-        editodo_dlg = EditTodoDialog(self._app, self._editdlg_cfg, self._app)
+        editodo_dlg = EditTodoDialog(self, self._editdlg_cfg, self)
         editodo_dlg.do_show(self, (x, y), **kwargs)
 
     def _show_page(self, page_name: str, **kwargs: object):
