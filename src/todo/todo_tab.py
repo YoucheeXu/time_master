@@ -61,9 +61,7 @@ class TodoTab(Container):
         # self._pages_frame: dict[str, tk.Frame] = {}
 
         tudu_tab = self._app.get_control("tabTodo")
-        # self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self._app, "Today")
-        self._today_page: TodayTodoPage = TodayTodoPage(tudu_tab, self._app, "Today")
-        self._pages["TodayTodo"] = self._today_page
+        self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self._app, "Today")
         self._pages["Project"] = ProjectPage(tudu_tab, self._app, "Project")
 
         parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
@@ -82,21 +80,21 @@ class TodoTab(Container):
         self._editdlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditTodoDlg.xml")
 
     def _open(self, db_path: str):
-        """_summary_
+        """ _summary_
         Args:
             db_path (type): _description_
         """
         _ =  self._todos_db.open(db_path)
 
     def new_todos(self, db_path: str):
-        """_summary_
+        """ _summary_
         Args:
             db_path (type): _description_
         """
         _ = self._open(db_path)
 
     def open_todos(self, db_path: str):
-        """_summary_
+        """ _summary_
         Args:
             db_path (type): _description_
         """
@@ -125,7 +123,7 @@ class TodoTab(Container):
                 }
                 self._todos[tid] = tudu
 
-        self._show_page("TodayTodo")
+        _ = self.on_show_todaypage()
 
     def _get_todos_by_day(self, day: datetime.date):
         tudus: TodosDict = {}
@@ -159,33 +157,13 @@ class TodoTab(Container):
         editodo_dlg = EditTodoDialog(self._app, self._editdlg_cfg, self._app)
         editodo_dlg.do_show(self, (x, y), **kwargs)
 
-    def _show_page(self, page_name: str):
+    def _show_page(self, page_name: str, **kwargs: object):
         for name, page in self._pages.items():
             if name == page_name:
                 self._active_page_name = name
-                self._update_page()
-                page.show()
+                page.show(**kwargs)
             else:
                 page.hide()
-
-    def _update_page(self):
-        assert self._active_page_name is not None
-        page_name = self._active_page_name
-
-        if page_name == "TodayTodo":
-            today_todos: TodosDict = {}
-            now = datetime.datetime.now()
-            for tid, tododata in self._todos.items():
-                cycbgn_dtime = tododata["reminder"]["cycbgn_dtime"]
-                cycend_dtime = tododata["reminder"]["cycend_dtime"]
-                assert cycbgn_dtime is not None
-                if tododata["status"] == StatusEnum.ONGOING and cycbgn_dtime <= now:
-                    if cycend_dtime is None or cycend_dtime >= now:
-                        today_todos[tid] = tododata
-
-            tudus = self._get_todos_by_day(now.date())
-            today_todos |= tudus
-            self._today_page.todos = today_todos
 
     @on_message("ShowPage")
     def on_show_page(self, **kwargs: object):
@@ -203,7 +181,31 @@ class TodoTab(Container):
 
     @on_message("lblTitleToday", "lblNumberToday")
     def on_show_todaypage(self, **_: object):
-        self._show_page("TodayTodo")
+        tudus: TodosDict = {}
+        now = datetime.datetime.now()
+        day = now.date()
+        for tid, tododata in self._todos.items():
+            eid = tododata["reminder_id"]
+            if eid == 0:
+                cycbgn_dtime = tododata["reminder"]["cycbgn_dtime"]
+                cycend_dtime = tododata["reminder"]["cycend_dtime"]
+                assert cycbgn_dtime is not None
+                if tododata["status"] == StatusEnum.ONGOING and cycbgn_dtime <= now:
+                    if cycend_dtime is None or cycend_dtime >= now:
+                        tudus[tid] = tododata
+            else:
+                day_agenda = self._schedule.agendas_on_date(day)
+                if eid in day_agenda:
+                    tudus[tid] = tododata
+                    agendas = day_agenda[eid]
+                    for agenda in agendas:
+                        reminderinfo: ReminderInfo = {
+                            "clock_time": agenda.clock,
+                            "completed": False
+                        }
+                        tudus[tid]["reminder_infos"].append(reminderinfo)
+
+        self._show_page("TodayTodo", todos=tudus)
 
         return True
 
@@ -272,7 +274,6 @@ class TodoTab(Container):
                 ActTyp.DRIPPING_WATER)
 
         self._todos[tid] = tudu["data"]
-        self._update_page()
 
         if self._active_page_name:
             self._pages[self._active_page_name].refresh()

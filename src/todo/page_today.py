@@ -218,7 +218,9 @@ class TodayTodoPage(BaseTodoPage):
         self._todo_container.update_idletasks()
 
     @override
-    def refresh(self):
+    def refresh(self, **kwargs: object):
+        if "todos" in kwargs:
+            self._todos_data = cast(TodosDict, kwargs["todos"])
         self._todo_items.clear()
         self.render_todo_list()
         # self.update_stats()

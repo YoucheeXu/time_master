@@ -89,12 +89,12 @@ class PageCtrl(WinBasic):
     def _construct_children(self):
         pass
 
-    def refresh(self):
+    def refresh(self, **kwargs: object):  # pyright: ignore[reportUnusedParameter]
         pass
 
-    def show(self):
+    def show(self, **kwagrs: object):
         self._alive = True
-        self.refresh()
+        self.refresh(**kwagrs)
         cast(tk.Frame, self._main_frame.control).tkraise()
 
     def hide(self):

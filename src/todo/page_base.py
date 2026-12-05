@@ -37,17 +37,3 @@ class BaseTodoPage(PageCtrl, metaclass=ABCMeta):
         """
         assert self._owner is not None
         _ = self._owner.process_message("ShowMainPage")
-
-    @property
-    def todos(self):
-        return self._todos_data
-
-    @todos.setter
-    def todos(self, val: TodosDict):
-        self._todos_data = val
-        # pv(self._todos_data)
-
-    @override
-    def show(self):
-        self.refresh()
-        super().show()
