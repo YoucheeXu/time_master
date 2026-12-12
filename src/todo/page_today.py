@@ -63,7 +63,7 @@ class TodayTodoPage(BaseTodoPage):
         self._todos_container: tk.Frame = cast(tk.Frame, self._scrollable_frame.control)
 
         # setup_add_todo
-        add_frame = tk.Frame(cast(tk.Widget, self._content_frame.control), bg=COLORS["background"], height=60)
+        add_frame = tk.Frame(self._content_frame.control, bg=COLORS["background"], height=60)
         add_frame.pack(fill="x", padx=15, pady=10)
 
         # Input field
@@ -283,15 +283,15 @@ class TodayTodoPage(BaseTodoPage):
             tudu_item.tick()
 
     @override
-    def _on_global_click(self, event: tk.Event):
+    def _on_global_click(self, **kwargs: object):
         self._todo_entry.delete(0, tk.END)
         self._todo_entry.insert(0, self._placeholder_text)
         _ = self._todo_entry.config(fg=COLORS["placeholder"])
 
-        cast(tk.Widget, self._scrollable_frame.control).focus()
+        self._content_frame.control.focus()
 
         if not self._editing_todo_id:
-            return
+            return True
 
         # Check if click is outside edit field
         # widget = event.widget
@@ -299,6 +299,8 @@ class TodayTodoPage(BaseTodoPage):
         #     return
 
         self._todo_items[self._editing_todo_id].save_edit()
+
+        return super()._on_global_click()
 
     # def update_stats(self) -> None:
     #     if self._stats_label:

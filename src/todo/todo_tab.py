@@ -7,7 +7,7 @@ import tkinter as tk
 import xml.etree.ElementTree as et
 from typing import cast, override
 
-from pygui_simple.tkwin.tkcontrol import tkControl
+from pygui_simple.tkwin.framectrl import FrameCtrl
 from pygui_simple.winbasic import WinBasic, on_message
 
 from src.action_sys import ActTyp
@@ -62,7 +62,7 @@ class TodoTab(WinBasic):
         tudu_tab = self._app.get_control("tabTodo")
         self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self._app, "Today")
 
-        parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
+        parent = cast(FrameCtrl, self._app.get_control("tabTodo")).control
         for page in self._pages.values():
             # page.frame.grid(row=0, column=0, sticky="nsew")
             page.assemble({"layout": "grid",
@@ -70,10 +70,10 @@ class TodoTab(WinBasic):
         _ = parent.grid_rowconfigure(0, weight=1)
         _ = parent.grid_columnconfigure(0, weight=1)
 
-        self._main_pages_frame: tk.Frame = cast(tk.Frame, cast(tkControl, self._app.get_control("frmMainTodo")).control)
+        self._main_pages_frame: tk.Frame = cast(FrameCtrl, self._app.get_control("frmMainTodo")).control
 
-        frame = cast(tk.Frame, cast(tkControl, self._app.get_control("frmTodayTodo")).control)
-        _ = frame.bind("<Button-1>", lambda e: self._show_page("TodayTodo"))
+        frm_today = self._app.get_control("frmTodayTodo")
+        frm_today.watch_event("<Button-1>")
 
         self._editdlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditTodoDlg.xml")
 
@@ -177,7 +177,7 @@ class TodoTab(WinBasic):
 
         return True
 
-    @on_message("lblTitleToday", "lblNumberToday")
+    @on_message("lblTitleToday", "lblNumberToday", "frmTodayTodo")
     def on_show_todaypage(self, **_: object):
         tudus: TodosDict = {}
         now = datetime.datetime.now()
@@ -207,12 +207,6 @@ class TodoTab(WinBasic):
 
         return True
 
-    @on_message("lblTitleProject", "lblNumberProject")
-    def on_show_projectpage(self, **_: object):
-        self._show_page("Project")
-
-        return True
-
     @on_message("OpenEditTodoDlg")
     def on_show_editdlg(self, **kwargs: object):
         # tudu_dict = cast(TodoDict, kwargs['todo_dict'])
@@ -229,6 +223,7 @@ class TodoTab(WinBasic):
         _ = self._todos_db.add_reminder(tid, 0, **reminderdata)
         tudu = cast(TodoData, kwargs['tododata'])
         self._todos[tid] = tudu
+
         return tid
 
     @on_message("ModifyTodo")
