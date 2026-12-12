@@ -280,6 +280,12 @@ class TodoTab(WinBasic):
 
         return True
 
+    @on_message("DeleteTodo")
+    def on_delete_todo(self, **kwargs: object):
+        tid = cast(int, kwargs["tid"])
+        del self._todos[tid]
+        self._todos_db.del_plan(tid)
+
     @override
     def destroy(self, **kwargs: object):
         """ _summary_

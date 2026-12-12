@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from pygui_simple.winbasic import Container
-from pyutilities_simple.logit import pv
+from pyutilities_simple.logit import po, pv
 
 from src.database.time_database_type import reminder2str, time2str
 from src.roundcheckbutton import RoundCheckbutton
@@ -47,7 +47,7 @@ class TodoItem:
         # Create UI components
         self._create_left_area()
         self._create_right_buttons()
-        self._create_delete_button()
+        # self._create_delete_button()
         self._create_divider()
         self._bind_events()
 
@@ -91,27 +91,14 @@ class TodoItem:
             fg=COLORS["accent"], borderwidth=0, relief="flat", width=2, height=2)
         _ = self._more_btn.configure(command=lambda: self._on_open_detail(self._more_btn.winfo_rootx(),
             self._more_btn.winfo_rooty()))
-        # self._more_btn.pack(side="top", padx=2, pady=5)
         self._more_btn.pack_forget()
 
         # Edit-mode delete button
-        self._edit_delete_btn: tk.Button = tk.Button(
-            self._btn_container, text="Delete", font=FONT_CONFIG["small"], bg=COLORS["background"],
-            fg=COLORS["danger"], borderwidth=0, width=4, command=self.delete
-        )
-        if self._edit_mode:
-            self._edit_delete_btn.pack(side="top", padx=2, pady=2)
-        else:
-            self._edit_delete_btn.pack_forget()
-
-    def _create_delete_button(self) -> None:
         self._delete_btn: tk.Button = tk.Button(
-            self._wrapper, text="Delete", font=FONT_CONFIG["small"], bg=COLORS["danger"],
-            fg="white", borderwidth=0, command=self.delete, width=10, state="disabled"
-        )
-        self._delete_btn.place(
-            x=400, y=0, width=SWIPE_CONFIG["delete_btn_width"], height=SWIPE_CONFIG["placeholder_height"]
-        )
+            self._btn_container, text="x", font=FONT_CONFIG["small"], bg=COLORS["background"],
+            fg=COLORS["danger"], borderwidth=0, width=4)
+        _ = self._delete_btn.configure(command=self._on_delete_todo)
+        self._delete_btn.pack_forget()
 
     def _create_divider(self) -> None:
         if self._show_divider:
@@ -157,7 +144,8 @@ class TodoItem:
         self._edit_entry.select_range(0, tk.END)
         self._edit_entry.focus_force()
 
-        self._more_btn.pack(side="top", padx=2, pady=5)
+        self._more_btn.pack(side="top", padx=2, pady=0)
+        self._delete_btn.pack(side="bottom", padx=2, pady=0)
 
         # Bind save/cancel
         _ = self._edit_entry.bind("<Return>", lambda e: self.save_edit())
@@ -171,6 +159,7 @@ class TodoItem:
         self._editing = False
 
         self._more_btn.pack_forget()
+        self._delete_btn.pack_forget()
 
         new_text: str = self._edit_entry.get().strip()
         if not new_text:
@@ -191,6 +180,7 @@ class TodoItem:
         self._editing = False
 
         self._more_btn.pack_forget()
+        self._delete_btn.pack_forget()
 
         # self._update_text_display()
         self._update_text_display(self._reminder_str, self._expired)
@@ -296,17 +286,17 @@ class TodoItem:
         # Notify to owner
         # self._owner.delete_todo_by_id(self._todo_dict["tid"])
 
+    def _on_delete_todo(self):
+        if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
+            return
+
+        _ = self._owner.process_message("DeleteTodo", tid=self._todo["tid"])
+
     def _on_open_detail(self, x: int, y: int) -> None:
         if self._editing:
             self.cancel_edit()
         _ = self._owner.process_message("OpenEditTodoDlg", mousepos=[x,y], todo=self._todo)
         # pv(self._todo_dict)
-
-    def update_edit_mode(self) -> None:
-        if self._edit_mode:
-            self._edit_delete_btn.pack(side="top", padx=2, pady=2)
-        else:
-            self._edit_delete_btn.pack_forget()
 
     # TODO
     def tick(self) -> None:

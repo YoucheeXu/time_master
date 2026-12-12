@@ -281,7 +281,8 @@ class TodayTodoPage(BaseTodoPage):
         del self._todos_data[todo_id]
 
         # Save and refresh
-        # self.save_todos()
+        assert self._owner is not None
+        _ = self._owner.process_message("DeleteTodo", tid=todo_id)
         self.render_todo_list()
         # self.update_stats()
 
@@ -440,6 +441,13 @@ class TodayTodoPage(BaseTodoPage):
     #     _ = self._owner.process_message("ModifyTodo", todo_dict=tudu)
 
     #     return True
+
+    @on_message("DeleteTodo")
+    def on_delete_todo(self, **kwargs: object):
+        tid = cast(int, kwargs["tid"])
+        self.delete_todo_by_id(tid)
+
+        return True
 
     @on_message("CompleteTodo")
     def on_complete_todo(self, **kwargs: object):
