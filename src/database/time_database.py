@@ -369,7 +369,7 @@ class TimeDatabase:
         Args:
             pid (int): _description_
         """
-        sql = f"DELETE FROM PLANS WHERE eid='{pid}'"
+        sql = f"DELETE FROM PLANS WHERE pid='{pid}'"
         pv(sql)
         _ = self._database.execute1(sql)
 
