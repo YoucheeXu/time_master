@@ -36,7 +36,7 @@ from src.hour.dialog_record import RecordHourDlg
 from src.schedule import Schedule
 
 
-class HourTab(Container):
+class HourTab(WinBasic):
     """ _summary_
 
     Attributes:
@@ -53,7 +53,7 @@ class HourTab(Container):
         Args:
             owner (tkWin): _description_
         """
-        super().__init__()
+        super().__init__(owner.path, "")
         self._app: WinBasic = owner
         self._app.filter_message(self.process_message)
         self._schedule: Schedule = schedule
@@ -79,7 +79,7 @@ class HourTab(Container):
                 6: "resources\\items\\Test\\TOEFL.png"}
         }
 
-        self._selclock_dlg: DialogCtrl = cast(DialogCtrl, self.get_control("dlgSelClock"))
+        self._selclock_dlg: DialogCtrl = cast(DialogCtrl, self._app.get_control("dlgSelClock"))
         self._selclock_dlg.register_eventhandler("confirm", self._selclockdlg_confirm)
         self._selclock_dlg.register_eventhandler("beforego", self._selclockdlg_beforego)
         self._selclock_dlg.register_eventhandler("cancel", self._selclockdlg_cancel)
@@ -87,7 +87,7 @@ class HourTab(Container):
         self._clkstr: str = ""
         self._old_clkstr: str = ""
 
-        self._selschedule_dlg: DialogCtrl = cast(DialogCtrl, self.get_control("dlgSelSchedule"))
+        self._selschedule_dlg: DialogCtrl = cast(DialogCtrl, self._app.get_control("dlgSelSchedule"))
         self._selschedule_dlg.register_eventhandler("confirm", self._selscheduledlg_confirm)
         self._selschedule_dlg.register_eventhandler("beforego", self._selscheduledlg_beforego)
         self._selschedule_dlg.register_eventhandler("cancel", self._selscheduledlg_cancel)
@@ -243,10 +243,10 @@ class HourTab(Container):
         """
         imagepath = self._get_imagepath(iid.grpidx, iid.eleidx)
 
-        frmain = cast(Widget, self.get_control("frmHourMain"))
+        frmain = self._app.get_control("frmHourMain")
         is_subitem = (fid != -1)
         if is_subitem:
-            frmgroup = cast(Widget, self.get_control(f"frmGroup{fid}"))
+            frmgroup = self._app.get_control(f"frmGroup{fid}")
             item_padx1 = 15
             item_padx2 = 5
         else:
@@ -335,17 +335,6 @@ class HourTab(Container):
             _type_: _description_
         """
         return self._images_dict[group].get(index, "CircleFlagsUsBetsyRoss.png")
-
-    def get_control(self, idctrl: str) -> object:
-        """ _summary_
-
-        Args:
-            idctrl (str): _description_
-
-        Returns:
-            object: _description_
-        """
-        return self._app.get_control(idctrl)
 
     def show_selclockdlg(self, owner: Container | None = None,
             x: int = 0, y: int = 0, **kwargs: object):
