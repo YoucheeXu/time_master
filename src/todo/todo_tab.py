@@ -20,7 +20,6 @@ from src.database.time_database_type import (
 from src.pagectrl import PageCtrl
 from src.schedule import Schedule
 from src.todo.dialog_edit import EditTodoDialog
-from src.todo.page_project import ProjectPage
 from src.todo.page_today import TodayTodoPage
 from src.todo.todo_type import (
     ReminderInfo,
@@ -62,7 +61,6 @@ class TodoTab(WinBasic):
 
         tudu_tab = self._app.get_control("tabTodo")
         self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self._app, "Today")
-        self._pages["Project"] = ProjectPage(tudu_tab, self._app, "Project")
 
         parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabTodo")).control)
         for page in self._pages.values():
