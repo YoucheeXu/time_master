@@ -47,14 +47,14 @@ class PageCtrl(WinBasic):
         _ = back_btn.bind("<Button-1>", self._go_back)
 
         # Page Title Label
-        title_label = tk.Label(
+        self._title_label: tk.Label = tk.Label(
             nav_bar,
             text=self._title,
             # fg=COLORS["accent"],
             # bg="white",
             font=("Arial", 14, "bold")
         )
-        title_label.pack(side=tk.LEFT, padx=120)
+        self._title_label.pack(side=tk.LEFT, padx=120)
 
         # Edit button
         # self._edit_btn: ttk.Label = ttk.Label(
@@ -79,6 +79,11 @@ class PageCtrl(WinBasic):
         _ = self._scrollable_frame._canvas.bind("<Button-1>", self._on_global_click)
 
         self._construct_children()
+
+    @override
+    def title(self, val: str):
+        super().title(val)
+        _ = self._title_label.config(text=self._title)
 
     def _go_back(self, event: tk.Event):
         pass
