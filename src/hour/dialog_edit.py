@@ -319,7 +319,7 @@ class EditHourDlg(tkDialogCtrl):
         clkstr = "Everyday 14:00"
         self._add_clockctrl(eid, clkstr, True)
         if self._frm_moreclock:
-            cast(tk.Widget, self._frm_moreclock.control).grid_configure(row=len(self._reminders)+1)
+            self._frm_moreclock.control.grid_configure(row=len(self._reminders)+1)
         return True
 
     @on_message("lblSelScheduleEditHour")
