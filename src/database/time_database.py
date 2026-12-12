@@ -323,7 +323,7 @@ class TimeDatabase:
             tagstr,
             self._icon2str(icon),
             plandata["fid"],
-            "",
+            "{}",
             plandata["action"],
             plandata["status"],
             locstr,
