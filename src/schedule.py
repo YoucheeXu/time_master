@@ -186,6 +186,10 @@ class Schedule:
     def clear_agenda(self):
         self._today_agenda_list.clear()
 
+    def next_reminder(self, eid: int, from_dtime: datetime.datetime | None = None):
+        event = self._event_dict[eid]
+        return event.cycbgn_dtime
+
     def _event_on_date(self, event: Event, date: datetime.date):
         # strtime = datetime.datetime.fromtimestamp(event.strtime)
         strtdate = event.cycbgn_dtime.date()

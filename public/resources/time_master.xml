@@ -49,6 +49,10 @@
 				</Frame>
 			</Frame>
 		</Tab>
+		<Tab id="tabProject" text="Project">
+			<Frame id="frmMainProject" layout="grid" grid="{'row':0,'column':0,'sticky':'nsew'}">
+			</Frame>
+		</Tab>
 		<Tab id="tabCalendar" text="Calendar"/>
 	</Notebook>
 	<Dialog id="dlgSelClock" text="选择定时提醒" Width="400" Height="120">
