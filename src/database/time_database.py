@@ -288,6 +288,33 @@ class TimeDatabase:
         # pv(self._plan_dict)
         return copy.deepcopy(self._plandata_dict)
 
+    def read_top_plans(self):
+        """ _summary_
+        """
+        top_plans_data: dict[int, PlanDataDict] = {}
+        for pid, name, note, tags, iid, fid, reminders_str, action, status, \
+            location, sums in cast(Generator[PlanSqlTuple],
+                self._database.each("SELECT * FROM PLANS WHERE fid='-1'")):
+            geo = GeoSqlTuple(*literal_eval(location))
+            locate_at = self._geo2loc(geo.latitude, geo.longitude)
+            reminders: dict[int, ReminderDataDict] = deserialize_reminder_collection(reminders_str) \
+                if reminders_str else {}
+            plandata: PlanDataDict = {
+                "name": name,
+                "note": note,
+                "tags": self._str2tags(tags),
+                "iid": self._str2icon(iid),
+                "fid": fid,
+                "reminders": reminders,
+                "action": ActTyp(action),
+                "status": StatusEnum(status),
+                "location": locate_at,
+                "sums": sums
+            }
+            top_plans_data[pid] = plandata
+
+        return top_plans_data
+
     def add_plan(self, **kwargs: Unpack[PlanDataDict]) -> int:
         """_summary_
 
