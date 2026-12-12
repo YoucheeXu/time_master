@@ -297,7 +297,7 @@ def  _parse_frequency(text: str):
     return every, unit
 
 def _parse_custom(custom: str, every: int, unit: TimeUnit) -> DayType | list[int]:
-    """Parse custom text (day type/weekdays) into DayType or list of weekday numbers.
+    """ Parse custom text (day type/weekdays) into DayType or list of weekday numbers.
 
     Args:
         text: Custom substring (e.g., "workday", "Monday", "Monday, Wednesday")
@@ -305,7 +305,7 @@ def _parse_custom(custom: str, every: int, unit: TimeUnit) -> DayType | list[int
         unit: Parsed unit (from _parse_frequency)
 
     Returns:
-        DayType (for workday/weekend/holiday) or List[int] (weekday numbers 1-7)
+        DayType (for workday/weekend/holiday) or list[int] (weekday numbers 1-7)
 
     Raises:
         ValueError: If weekday numbers are invalid (not 1-7) or custom text unrecognized
@@ -397,12 +397,12 @@ def str2reminder(clock_str: str, schedule_str: str) :
         clock_str: Natural language clock string (output of reminder2str's first return value).
             Examples:
             - Simple: "workday 21:00", "weekend 09:15"
-            - Complex: "Monday of every 4 weeks 21:00", "Tuesday, Wednesday of every 2 days 14:30"
+            - Complex: "Monday of every 4 weeks 21:00", "Tuesday, Wednesday of every week 14:30"
             - Edge case (every=0): "21:00"
         schedule_str: Natural language schedule string (output of reminder2str's second return value).
             Examples:
             - Simple: "workday 15m", "weekend 30m"
-            - Complex: "Monday of every 4 weeks 15m", "Tuesday of every 1 hour 5m"
+            - Complex: "Monday of every 4 weeks 15m", "Tuesday of every week 5m"
             - Edge case (every=0): "15m"
 
     Returns:
@@ -447,7 +447,7 @@ def str2reminder(clock_str: str, schedule_str: str) :
         >>> schedule_str = "Monday of every 4 weeks 15m"
         >>> str2reminder(clock_str, schedule_str)
         {
-            "clk_time": datetime.time(13, 21),
+            "clk_time": datetime.time(21, 00),
             "bgn_time": None,
             "duration": 15,
             "every": 4,
@@ -462,7 +462,7 @@ def str2reminder(clock_str: str, schedule_str: str) :
         >>> schedule_str = "15m"
         >>> str2reminder(clock_str, schedule_str)
         {
-            "clk_time": datetime.time(13, 21),
+            "clk_time": datetime.time(21, 00),
             "bgn_time": None,
             "duration": 15,
             "every": 0,
