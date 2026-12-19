@@ -791,3 +791,4 @@ class HourTab(WinBasic):
         """ _summary_
         """
         _ = self._hoursdb.close()
+        super().destroy(**kwargs)
