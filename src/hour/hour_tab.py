@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import tkinter as tk
 import xml.etree.ElementTree as et
 from typing import cast, override
 
@@ -15,7 +16,7 @@ from pygui_simple.tkwin.tkcontrols import (
     ImagePanelCtrl,
     LabelCtrl,
 )
-from pygui_simple.winbasic import Container, WinBasic, on_message
+from pygui_simple.winbasic import Container, Widget, WinBasic, on_message
 from pyutilities_simple.logit import pe, po, pv
 
 from src.action_sys import ActTyp
@@ -31,9 +32,10 @@ from src.database.time_database_type import (
     reminder2str,
     str2time,
 )
-from src.hour.dialog_detail import HourDetailDlg
 from src.hour.dialog_edit import EditHourDlg
 from src.hour.dialog_record import RecordHourDlg
+from src.hour.page_detail import HourDetailPage
+from src.pagectrl import PageCtrl
 from src.schedule import Schedule
 
 
@@ -96,8 +98,26 @@ class HourTab(WinBasic):
         self._hours_db: TimeDatabase = TimeDatabase()
 
         self._recordlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\RecordHourDlg.xml")
-        self._detaildlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\HourDetailDlg.xml")
         self._editdlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditHourDlg.xml")
+
+        self._active_page_name: str | None = None
+        self._pages: dict[str, PageCtrl] = {}
+
+        hour_tab = self._app.get_control("tabHour")
+        self._hour_container: Widget = self._app.get_control("frmHourMain")
+
+        detail_cfg = self._app.read_customctrlcfg("resources\\HourDetailPage.xml")
+        self._pages["Detail"] = HourDetailPage(hour_tab, detail_cfg, self)
+
+        for page in self._pages.values():
+            page.assemble({"layout": "grid",
+                        "grid": "{'row':0, 'column':0, 'sticky':'nsew'}"})
+        parent = cast(FrameCtrl, self._app.get_control("tabHour")).control
+        _ = parent.grid_rowconfigure(0, weight=1)
+        _ = parent.grid_columnconfigure(0, weight=1)
+
+        self._main_pages_frame: tk.Frame = cast(FrameCtrl, self._app.get_control("frmMainHour")).control
+        self._main_pages_frame.tkraise()
 
     def _open(self, dbpath: str):
         """ _summary_
@@ -504,20 +524,6 @@ class HourTab(WinBasic):
         dlg = RecordHourDlg(self, self._recordlg_cfg, self._app)
         dlg.do_show(owner, (x, y), **kwargs)
 
-    def show_hourdetaildlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
-            **kwargs: object):
-        """ _summary_
-        Args:
-            owner (type): _description_
-            x (type): _description_
-            y (type): _description_
-            kwargs (type): _description_
-        """
-        # dlg_id = "dlgHourDetail"
-        # dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
-        dlg = HourDetailDlg(self._app, self._detaildlg_cfg)
-        dlg.do_show(owner, (x, y), **kwargs)
-
     def show_edithourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
             **kwargs: object):
         """ _summary_
@@ -546,6 +552,23 @@ class HourTab(WinBasic):
         self.update_hourctrl_attrib(hid, "clock", clk_str, eid)
 
         self._schedule.modify_event(eid, clk_time, cycbgn_dtime, custom=reminder["custom"])
+
+    @on_message("ShowPage")
+    def on_show_page(self, **kwargs: object):
+        page_name = cast(str, kwargs.pop("page"))
+        for name, page in self._pages.items():
+            if name == page_name:
+                self._active_page_name = name
+                page.show(**kwargs)
+            else:
+                page.hide()
+
+    @on_message("ShowMainPage")
+    def on_show_mainpage(self, **_: object):
+        self._main_pages_frame.tkraise()
+        self._active_page_name = None
+
+        return True
 
     @on_message("ShowSelClockDlg")  # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
     def on_show_selclock_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
@@ -576,6 +599,7 @@ class HourTab(WinBasic):
         start_date = cast(datetime.date, kwargs["start_date"])
         end_date = cast(datetime.date | None, kwargs.get("end_date", None))
         records = self._hours_db.get_records(start_date, hid, end_date)
+
         return records
 
     @on_message("ChangeSum")   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
@@ -758,7 +782,7 @@ class HourTab(WinBasic):
         if idmsg.startswith("btnItem"):
             hid = int(idmsg[7:])
             x, y = cast(tuple[int, int], kwargs["mousepos"])
-            self.show_hourdetaildlg(self, x+20, y+20, hid=hid)
+            self.on_show_page(page="Detail", hid=hid)
         elif idmsg.startswith("lblSumHour"):
             hid = int(idmsg[10:])
             detail = self._hours_db.get_plandata(hid)

@@ -19,11 +19,13 @@
 	<Style text="BW.TLabel" options="{'background':'white'}"/>
 	<Notebook id="ntbMain" text="Notebook" layout="pack" pack="{'expand':True,'fill':'both'}">
 		<Tab id="tabHour" text="Hour">
-            <Frame id="frmHourHead" Width="400" Height="50" layout="pack" pack="{'side':'top','fill':'x'}" options="{'bg':'white'}">
-                <Label id="lblTitleHour" text="时间投资计划" layout="pack" pack="{'side':'left'}"/>
-                <Button id="btnNewHour" text="+" layout="pack" pack="{'side':'right'}"/>
+			<Frame id="frmMainHour" layout="grid" grid="{'row':0,'column':0,'sticky':'nsew'}">
+				<Frame id="frmHourHead" Width="400" Height="50" layout="pack" pack="{'side':'top','fill':'x'}" options="{'bg':'white'}">
+					<Label id="lblTitleHour" text="时间投资计划" layout="pack" pack="{'side':'left'}"/>
+					<Button id="btnNewHour" text="+" layout="pack" pack="{'side':'right'}"/>
+				</Frame>
+				<ScrollableFrame id="frmHourMain" Width="400" Height="500" layout="pack" pack="{'side':'top','expand':True,'fill':'both'}" options="{'bg':'white'}"/>
 			</Frame>
-			<ScrollableFrame id="frmHourMain" Width="400" Height="500" layout="pack" pack="{'side':'top','expand':True,'fill':'both'}" options="{'bg':'white'}"/>
 		</Tab>
 		<Tab id="tabTodo" text="Todo">
 			<Frame id="frmMainTodo" layout="grid" grid="{'row':0,'column':0,'sticky':'nsew'}">

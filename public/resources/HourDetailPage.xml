@@ -1,4 +1,4 @@
-<CustomDialog id="dlgHourDetail" text="项目详情" Width="400" Height="550">
+<Page id="dlgHourDetail" title="项目详情" Width="400" Height="550">
 	<Label id="lblFatherItemDetail" text="" layout="pack" pack="{'pady':4}"/>
     <Frame id="frmItemDetail1" layout="pack" pack="{'padx':12,'pady':4,'fill':'x','expand':1}" options="{'bg':'white','columnconfigure':'(0,0,1)'}">
         <ImageButton id="btnImageHourDetail" image="resources/CircleFlagsUsBetsyRoss.png" options="{'height':40,'width':40,'bg':'white'}" layout="grid" grid="{'row':0,'column':0,'sticky':'w'}"/>
@@ -46,4 +46,4 @@
 			<Label id="lblYearSum" text="本年共投入0小时" options="{'width':20}" layout="pack" pack="{'pady':4}"/>
 		</Tab>
 	</Notebook>
-</CustomDialog>
+</Page>

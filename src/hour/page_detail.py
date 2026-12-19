@@ -1,5 +1,6 @@
 import datetime
 import math
+import tkinter as tk
 import xml.etree.ElementTree as et
 from typing import cast, override
 
@@ -7,7 +8,6 @@ from matplotlib import backend_bases
 from matplotlib.colors import to_hex
 from matplotlib.container import BarContainer
 from matplotlib.patches import Rectangle
-from pygui_simple.tkwin.dialogctrl import tkDialogCtrl
 from pygui_simple.tkwin.matplotctrl import LineData, MatPlotCtrl
 from pygui_simple.tkwin.tkcontrols import (
     CanvasCtrl,
@@ -33,23 +33,25 @@ from src.database.time_database_type import (
 from src.hour.dialog_edit import EditHourDlg
 from src.hour.dialog_record import RecordHourDlg
 from src.hour.hour_type import HourTuple
+from src.pagectrl import tkPageCtrl
 
 
-class HourDetailDlg(tkDialogCtrl):
+class HourDetailPage(tkPageCtrl):
     """ _summary_
 
     Attributes:
         _last_cid (int): the previous old child index
         _children (_type_): _description_
     """
-    def __init__(self, app: WinBasic, dlg_cfg: et.Element):
+    def __init__(self, parent: Widget, ctrl_cfg: et.Element, owner: WinBasic):
         """ _summary_
 
         Args:
-            app (WinBasic): _description_
-            dlg_cfg (et.Element): _description_
+            parent (Widget): _description_
+            ctrl_cfg (et.Element): _description_
+            owner (WinBasic): _description_
         """
-        super().__init__(app, dlg_cfg, app)
+        super().__init__(parent, ctrl_cfg, owner)
         self._last_cid: int = 0
         self._children: dict[int, HourTuple] = {}
 
@@ -57,8 +59,8 @@ class HourDetailDlg(tkDialogCtrl):
         self._detail: PlanDataDict = default_plan_data()
         self._firstday: datetime.date = datetime.date(2025,12,25)
 
-        self._recordlg_cfg: et.Element = app.read_customctrlcfg("resources\\RecordHourDlg.xml")
-        self._editdlg_cfg: et.Element = app.read_customctrlcfg("resources\\EditHourDlg.xml")
+        self._recordlg_cfg: et.Element = owner.read_customctrlcfg("resources\\RecordHourDlg.xml")
+        self._editdlg_cfg: et.Element = owner.read_customctrlcfg("resources\\EditHourDlg.xml")
 
     def _update_hourdetailctrl(self, attrib: str, val: str | float):
         """ _summary_
@@ -361,9 +363,20 @@ class HourDetailDlg(tkDialogCtrl):
         return "∞"
 
     @override
-    def _beforego(self, **kwargs: object):
-        po(f"_hourdetaildlg_beforego: {kwargs}")
+    def _go_back(self, event: tk.Event) -> None:
+        """ Navigate back to the main TodoTab frame.
+
+        Triggers the main app's frame switching method to display TodoTab.
+        """
+        self._confirm()
+        assert self._owner is not None
+        _ = self._owner.process_message("ShowMainPage")
+
+    @override
+    def refresh(self, **kwargs: object):
+        po(f"_hour_detail_refresh: {kwargs}")
         self._hid = cast(int, kwargs["hid"])
+
         assert self._owner is not None
 
         self._detail = cast(PlanDataDict, self._owner.process_message("GetHourDetail", hid=self._hid))
@@ -461,30 +474,24 @@ class HourDetailDlg(tkDialogCtrl):
             po(f"hours of year {year} is {hours}")
         """
 
-    @override
     def _cancel(self, **kwargs: object):
-        po(f"_hourdetaildlg_cancel: {kwargs}")
+        po(f"_hour_detail_cancel: {kwargs}")
         for idx in self._children:
             self._delete_childctrl(idx)
         self._children.clear()
-        self.destroy(confirm=False, **kwargs)
 
-    @override
     def _confirm(self, **kwargs: object):
-        po(f"_hourdetaildlg_confirm: {kwargs}")
+        po(f"_hour_detail_confirm: {kwargs}")
         owner = cast(Container, self.owner)
         for idx, child in self._children.items():
             if idx > self._last_cid:
                 name =      child.name
                 iid =       child.iid
                 reminders = child.reminders
-                fid = cast(int, kwargs["hid"])
                 _ = owner.process_message("NewHour",
-                    name=name, fid=fid, iid=iid, reminders=reminders)
+                    name=name, fid=self._hid, iid=iid, reminders=reminders)
             self._delete_childctrl(idx)
         self._children.clear()
-
-        self.destroy(confirm=True, **kwargs)
 
     def _get_imagepath(self, group: int, index: int):
         """ _summary_
@@ -510,7 +517,7 @@ class HourDetailDlg(tkDialogCtrl):
         """
         # dlg_id = "dlgRecordHour"
         # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-        recordhour_dlg = RecordHourDlg(self, self._recordlg_cfg, self._app)
+        recordhour_dlg = RecordHourDlg(self, self._recordlg_cfg, self)
         recordhour_dlg.do_show(owner, (x, y), **kwargs)
 
     def _show_edithourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
@@ -523,7 +530,7 @@ class HourDetailDlg(tkDialogCtrl):
         """
         # dlg_id = "dlgEditHour"
         # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-        dlg = EditHourDlg(self._app, self._editdlg_cfg)
+        dlg = EditHourDlg(self, self._editdlg_cfg)
         dlg.do_show(owner, (x, y), **kwargs)
 
     def _create_childctrl(self, parent: Widget, uid: int, sub_item: str,
@@ -580,13 +587,11 @@ class HourDetailDlg(tkDialogCtrl):
 
     @on_message("btnImageHourDetail")
     def on_edit_hour(self, **kwargs: object):
-        hid = cast(int, kwargs["hid"])
-        assert self._owner is not None
-        detail = cast(PlanDataDict, self._owner.process_message("GetHourDetail", hid=hid))
-        fid = detail["fid"]
+        fid = self._detail["fid"]
         x, y = cast(tuple[int, int], kwargs["mousepos"])
         self._show_edithourdlg(self, x+20, y+20,
-            fid=fid, hid=hid)
+            fid=fid, hid=self._hid)
+
         return True
 
     @on_message("changeItemImage") # come from `EditHourDlg`
@@ -639,10 +644,10 @@ class HourDetailDlg(tkDialogCtrl):
 
     @on_message("btnAddChild")
     def on_add_child(self, **kwargs: object):
-        hid = cast(int, kwargs["hid"])
         x, y = cast(tuple[int, int], kwargs["mousepos"])
         self._show_edithourdlg(self, x+20, y+20,
-            fid=hid, hid=0)
+            fid=self._hid, hid=0)
+
         return True
 
     @on_message("CreateChild")  # come from `EditHourDlg`
