@@ -598,7 +598,7 @@ class HourDetailDlg(tkDialogCtrl):
         imagepath = self._get_imagepath(grp, idx)
         imagebutton.change_image(imagepath)
         return owner.process_message("changeItemImage",
-            id=hid, group=grp, index=idx)
+            hid=hid, group=grp, index=idx)
 
     @on_message("SumClock") # come from `EditHourDlg`
     def on_sum_clock(self, **kwargs: object):
@@ -665,19 +665,19 @@ class HourDetailDlg(tkDialogCtrl):
         fid = self._detail["fid"]
         x, y = cast(tuple[int, int], kwargs["mousepos"])
         self.show_recordhourdlg(self, x+20, y+20,
-            fid=fid, id=self._hid, detail=self._detail)
+            fid=fid, hid=self._hid, detail=self._detail)
         return True
 
     @on_message("ChangeSum")   # come from `RecordHourDlg`
     def on_change_sum(self, **kwargs: object):
         owner = cast(Container, self.owner)
-        hid = cast(int, kwargs["id"])        
+        hid = cast(int, kwargs["hid"])        
         sum_minutes= cast(float, kwargs["sum"])
         lbl_sum = cast(LabelCtrl, self.get_control("lblSumHourDetail"))
         lbl_sum.set_text(f"{float(sum_minutes)/60:.1f}\nhours")
         # self._update_hour(hid, "sum", sum_minutes)
-        # _ = owner.process_message("updateHour", id=hid, attrib="sum", val=sum_minutes)
-        _ = owner.process_message("ChangeSum", id=hid, sum=sum_minutes)
+        # _ = owner.process_message("updateHour", hid=hid, attrib="sum", val=sum_minutes)
+        _ = owner.process_message("ChangeSum", hid=hid, sum=sum_minutes)
         return True
 
     @on_message("btnPrevDayHour")
@@ -707,7 +707,7 @@ class HourDetailDlg(tkDialogCtrl):
     @on_message("deleteItem")  # come from `EditHourDlg`
     def on_del_hour(self, **kwargs: object):
         owner = cast(Container, self.owner)
-        hid = cast(int, kwargs["id"])
-        _ = owner.process_message("deleteItem", id=hid)
+        hid = cast(int, kwargs["hid"])
+        _ = owner.process_message("deleteItem", hid=hid)
         self.destroy()
         return True

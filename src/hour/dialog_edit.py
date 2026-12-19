@@ -213,7 +213,7 @@ class EditHourDlg(tkDialogCtrl):
                     _ = owner.process_message("NewClock", hid=hid, name=name, reminder=data)
                     sum_clock_str += " " + clk_str
                 elif status == ReminderStatusEnum.MODIFY:
-                    _ = owner.process_message("ModifyClock", id=hid, eid=eid,
+                    _ = owner.process_message("ModifyClock", hid=hid, eid=eid,
                     clk_time=clk_time, custom=custom, clk_str=clk_str)
                     sum_clock_str += " " + clk_str
                 elif status == ReminderStatusEnum.DELETE:
@@ -235,7 +235,7 @@ class EditHourDlg(tkDialogCtrl):
             grp, idx = lst_itemimage.get_selected()
             if IconTuple(grp, idx) != self._old_iid:
                 _ = owner.process_message("changeItemImage",
-                    id=hid, group=grp, index=idx)
+                    hid=hid, group=grp, index=idx)
         else:   # New item
             lst_itemimage = cast(PicsListviewCtrl,
                 self.get_control("lstImageEditHour"))
@@ -356,7 +356,7 @@ class EditHourDlg(tkDialogCtrl):
         owner = cast(Container, self.owner)
         iid = cast(int, owner.process_message("getId"))
         self.destroy()
-        return owner.process_message("deleteItem", id=iid)
+        return owner.process_message("deleteItem", hid=iid)
 
     @override
     def process_message(self, idmsg: str, **kwargs: object):

@@ -136,7 +136,7 @@ class HourTab(WinBasic):
                         reminderdata["cycbgn_dtime"], reminderdata["cycend_dtime"],
                         ActTyp.LOCK_SCREEN)
 
-    def update_hourctrl_attrib(self, uid: int, attrib: str, val: str | int, eid: int = 0):
+    def update_hourctrl_attrib(self, hid: int, attrib: str, val: str | int, eid: int = 0):
         """ _summary_
 
         Args:
@@ -149,23 +149,23 @@ class HourTab(WinBasic):
         """
         match attrib:
             case "name":
-                ctrl_item1 = cast(LabelCtrl, self.get_control(f"lblItem{uid}"))
+                ctrl_item1 = cast(LabelCtrl, self.get_control(f"lblItem{hid}"))
                 _ = ctrl_item1.configure(text=val, anchor='w')
             case "image":
-                ctrl_item2 = cast(ImageButtonCtrl, self.get_control(f"btnItem{uid}"))
+                ctrl_item2 = cast(ImageButtonCtrl, self.get_control(f"btnItem{hid}"))
                 ctrl_item2.change_image(cast(str, val))
             case "clock":   # lblClock{hid}_{eid}
                 if val in ["", "选择定时提醒"]:
                     return
-                ctrl_item3 = cast(LabelCtrl, self.get_control(f"lblClock{uid}_{eid}"))
+                ctrl_item3 = cast(LabelCtrl, self.get_control(f"lblClock{hid}_{eid}"))
                 ctrl_item3.set_text(cast(str, val))
             case "sum":
-                ctrl_item4 = cast(LabelCtrl, self.get_control(f"lblSumHour{uid}"))
+                ctrl_item4 = cast(LabelCtrl, self.get_control(f"lblSumHour{hid}"))
                 _ = ctrl_item4.configure(text=f"{float(val)/60:.1f}\nhours")
             case _:
                 raise KeyError(f"Unkonw arrtrib: {attrib}")
 
-    def get_hourctrl_attrib(self, uid: int, attrib: str, eid: int = 0) -> str:
+    def get_hourctrl_attrib(self, hid: int, attrib: str, eid: int = 0) -> str:
         """ _summary_
 
         Args:
@@ -178,16 +178,16 @@ class HourTab(WinBasic):
         val: str = ""
         match attrib:
             case "name":
-                ctrl_item1 = cast(LabelCtrl, self.get_control(f"lblItem{uid}"))
+                ctrl_item1 = cast(LabelCtrl, self.get_control(f"lblItem{hid}"))
                 val = cast(str, ctrl_item1['text'])
             # case "image":
                 # ctrl_item2 = cast(ImageButtonCtrl, self.get_control(f"btnItem{id_}")
                 # raise NotImplementedError("")
             case "clock":
-                ctrl_item3 = cast(LabelCtrl, self.get_control(f"lblClock{uid}_{eid}"))
+                ctrl_item3 = cast(LabelCtrl, self.get_control(f"lblClock{hid}_{eid}"))
                 val = ctrl_item3.get_text()
             case "sum":
-                ctrl_item4 = cast(LabelCtrl, self.get_control(f"lblSumHour{uid}"))
+                ctrl_item4 = cast(LabelCtrl, self.get_control(f"lblSumHour{hid}"))
                 val = cast(str, ctrl_item4['text'])
             case _:
                 val = ""
@@ -200,34 +200,34 @@ class HourTab(WinBasic):
             father (int): _description_
             iid (int): _description_
         """
-        self._app.delete_control(f"frmItem{iid}")
-        self._app.delete_control(f"btnItem{iid}")
-        self._app.delete_control(f"lblItem{iid}")
-        self._app.delete_control(f"pnlClock{iid}")
+        self.delete_control(f"frmItem{iid}")
+        self.delete_control(f"btnItem{iid}")
+        self.delete_control(f"lblItem{iid}")
+        self.delete_control(f"pnlClock{iid}")
         plan = self._hoursdb.get_plandata(iid)
         for eid in plan["reminders"]:
-            self._app.delete_control(f"lblClock{iid}_{eid}")
-        self._app.delete_control(f"lblSumHour{iid}")
-        self._app.delete_control(f"frmClock{iid}")
+            self.delete_control(f"lblClock{iid}_{eid}")
+        self.delete_control(f"lblSumHour{iid}")
+        self.delete_control(f"frmClock{iid}")
         if father == -1:
-            self._app.delete_control(f"frmGroup{iid}")
+            self.delete_control(f"frmGroup{iid}")
 
     def add_clock_ctrl(self, hid: int, eid: int, reminder: ReminderDataDict):
         clk_str, _ = reminder2str(reminder)
 
         level = 4
 
-        pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
+        pnl_clock = cast(ImagePanelCtrl, self.get_control(f"pnlClock{hid}"))
         if not pnl_clock.visible:
             pnl_clock.show()
 
-        frm_clock = cast(FrameCtrl, self._app.get_control(f"frmClock{hid}"))
+        frm_clock = cast(FrameCtrl, self.get_control(f"frmClock{hid}"))
 
-        lblclock_xml = self._app.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
+        lblclock_xml = self.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
             "text": clk_str, "clickable": "true",
             "options":"{'justify':'center'}"})
-        _, lbl_clock = self._app.create_control(frm_clock, lblclock_xml, level)
-        self._app.assemble_control(lbl_clock, {"layout":"pack",
+        _, lbl_clock = self.create_control(frm_clock, lblclock_xml, level)
+        self.assemble_control(lbl_clock, {"layout":"pack",
             "pack":"{'side':'left'}"}, f"{'  '*level}")
 
     def create_hourctrl(self, hid: int, item: str, iid: IconTuple,
@@ -247,73 +247,73 @@ class HourTab(WinBasic):
         frmain = self._app.get_control("frmHourMain")
         is_subitem = (fid != -1)
         if is_subitem:
-            frmgroup = self._app.get_control(f"frmGroup{fid}")
+            frmgroup = self.get_control(f"frmGroup{fid}")
             item_padx1 = 15
             item_padx2 = 5
         else:
-            xml = self._app.create_xml("Frame", {"id":f"frmGroup{hid}"})
+            xml = self.create_xml("Frame", {"id":f"frmGroup{hid}"})
                  # "options":"{'borderwidth':1,'relief':'ridge'}"})
-            _, frmgroup = self._app.create_control(frmain, xml, 2)
+            _, frmgroup = self.create_control(frmain, xml, 2)
             item_padx1 = 0
             item_padx2 = 5
 
         level = 3
-        frmitem_xml = self._app.create_xml("Frame", {"id": f"frmItem{hid}"})
-        _, frm_item = self._app.create_control(frmgroup, frmitem_xml, level)
+        frmitem_xml = self.create_xml("Frame", {"id": f"frmItem{hid}"})
+        _, frm_item = self.create_control(frmgroup, frmitem_xml, level)
 
         level = 4
 
         radio = 0.8 if is_subitem else 1.0
 
-        btnitem_xml = self._app.create_xml("ImageButton", {"id": f"btnItem{hid}",
+        btnitem_xml = self.create_xml("ImageButton", {"id": f"btnItem{hid}",
             "image": imagepath,
             "options": f"{{'height': {int(60 * radio)}, 'width': {int(60 * radio)}}}"}, frmitem_xml)
-        _, btn_item = self._app.create_control(frm_item, btnitem_xml, level)
-        self._app.assemble_control(btn_item, {"layout":"grid",
+        _, btn_item = self.create_control(frm_item, btnitem_xml, level)
+        self.assemble_control(btn_item, {"layout":"grid",
             "grid":"{'row':0,'column':0,'rowspan':2}"}, '  '*level)
 
-        lblitem_xml = self._app.create_xml("Label", {"text": item,
+        lblitem_xml = self.create_xml("Label", {"text": item,
             "id": f"lblItem{hid}", "options": "{'width':48}"}, frmitem_xml)
-        _, lbl_item = self._app.create_control(frm_item, lblitem_xml, level)
-        self._app.assemble_control(lbl_item, {"layout":"grid",
+        _, lbl_item = self.create_control(frm_item, lblitem_xml, level)
+        self.assemble_control(lbl_item, {"layout":"grid",
             "grid":"{'row':0,'column':1,'sticky':'w'}"},
             f"{'  '*level}")
 
-        frmclock_xml = self._app.create_xml("Frame", {"id": f"frmClock{hid}"}, frmitem_xml)
-        _, frm_clock = self._app.create_control(frm_item, frmclock_xml, level)
-        self._app.assemble_control(frm_clock, {"layout":"grid",
+        frmclock_xml = self.create_xml("Frame", {"id": f"frmClock{hid}"}, frmitem_xml)
+        _, frm_clock = self.create_control(frm_item, frmclock_xml, level)
+        self.assemble_control(frm_clock, {"layout":"grid",
             "grid": "{'row':1,'column':1,'sticky':'w'}"}, f"{'  '*level}")
 
-        pnlclock_xml = self._app.create_xml("ImagePanel", {"id": f"pnlClock{hid}",
+        pnlclock_xml = self.create_xml("ImagePanel", {"id": f"pnlClock{hid}",
             "image": "resources\\VaadinAlarm.png",
              "options": "{'height':20, 'width':20}"}, frmclock_xml)
-        _, pnl_clock = self._app.create_control(frm_clock, pnlclock_xml, level)
-        self._app.assemble_control(pnl_clock, {"layout":"pack",
+        _, pnl_clock = self.create_control(frm_clock, pnlclock_xml, level)
+        self.assemble_control(pnl_clock, {"layout":"pack",
             "pack":"{'side':'left'}"}, f"{'  '*level}")
 
         i = 0
         for eid, data in reminders.items():
             clk_str, _ = reminder2str(data)
             if clk_str:
-                lblclock_xml = self._app.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
+                lblclock_xml = self.create_xml("Label", {"id": f"lblClock{hid}_{eid}",
                     "text": clk_str, "clickable": "true",
                     "options":"{'justify':'center'}"}, frmclock_xml)
-                _, lbl_clock = self._app.create_control(frm_clock, lblclock_xml, level)
-                self._app.assemble_control(lbl_clock, {"layout":"pack",
+                _, lbl_clock = self.create_control(frm_clock, lblclock_xml, level)
+                self.assemble_control(lbl_clock, {"layout":"pack",
                     "pack":"{'side':'left'}"}, f"{'  '*level}")
                 i += 1
 
         if i <= 0:
             cast(ImagePanelCtrl, pnl_clock).hide()
 
-        lblsum_xml = self._app.create_xml("Label", {"id": f"lblSumHour{hid}",
+        lblsum_xml = self.create_xml("Label", {"id": f"lblSumHour{hid}",
             "text": f"{sums/60:.1f}\nhours", "clickable": "true",
             "options":"{'justify':'center'}"}, frmitem_xml)
-        _, lbl_sum = self._app.create_control(frm_item, lblsum_xml, level)
-        self._app.assemble_control(lbl_sum, {"layout":"grid",
+        _, lbl_sum = self.create_control(frm_item, lblsum_xml, level)
+        self.assemble_control(lbl_sum, {"layout":"grid",
             "grid":"{'row':0,'column':2,'rowspan':2,'sticky':'w'}"}, f"{'  '*level}")
 
-        self._app.assemble_control(frm_item, {"layout": "pack",
+        self.assemble_control(frm_item, {"layout": "pack",
             "pack": f"{{'side':'top','pady':1,'padx':({item_padx1},{item_padx2})}}"},
             f"{'  '*(level-1)}")
 
@@ -322,7 +322,7 @@ class HourTab(WinBasic):
                 pady1 = 10
             else:
                 pady1 = 5
-            self._app.assemble_control(frmgroup, {"layout": "pack",
+            self.assemble_control(frmgroup, {"layout": "pack",
                 "pack":f"{{'side':'top','pady':({pady1},5),'fill':'x'}}"}, f"{'  '*(2-1)}")
 
     def _get_imagepath(self, group: int, index: int):
@@ -557,7 +557,7 @@ class HourTab(WinBasic):
 
     @on_message("RecordHour")  # come from `RecordHourDlg`
     def on_record(self, **kwargs: object):  # come from `RecordHourDlg`
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         strt_dtime = cast(datetime.datetime, kwargs["strt_dtime"])
         duration = cast(int, kwargs["duration"])
         name = self._hoursdb.get_plandata(hid)["name"]
@@ -576,7 +576,7 @@ class HourTab(WinBasic):
 
     @on_message("ChangeSum")   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
     def on_change_sum(self, **kwargs: object):   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         sum_minutes= cast(int, kwargs["sum"])
         self.update_hourctrl_attrib(hid, "sum", sum_minutes)
         _ = self._hoursdb.modify_plan(hid, sums=sum_minutes)
@@ -585,7 +585,7 @@ class HourTab(WinBasic):
 
     @on_message("changeItemImage") # come from <-`HourDetailDlg`<-`EditHourDlg`
     def on_change_item_image(self, **kwargs: object): # come from <-`HourDetailDlg`<-`EditHourDlg`
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         grp = cast(int, kwargs["group"])
         idx = cast(int, kwargs["index"])
         imagepath = self._get_imagepath(grp, idx)
@@ -612,7 +612,7 @@ class HourTab(WinBasic):
 
     @on_message("ModifyClock") # come from `EditHourDlg`
     def on_modify_clock(self, **kwargs: object):
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
         clk_time = cast(datetime.time, kwargs["clk_time"])
         custom = cast(DayType, kwargs["custom"])
@@ -643,7 +643,7 @@ class HourTab(WinBasic):
 
     @on_message("NewSchedule") # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
     def on_new_schedule(self, **kwargs: object):
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         reminder = cast(ReminderDataDict, kwargs["reminder"])
         _ = self._hoursdb.add_reminder(hid, **reminder)
         pe(kwargs)
@@ -652,7 +652,7 @@ class HourTab(WinBasic):
 
     @on_message("ModifySchedule")  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
     def on_modify_schedule(self, **kwargs: object):
-        hid: int = cast(int, kwargs["id"])
+        hid: int = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
         reminder = cast(ReminderDataDict, kwargs["reminder"])
         _ = self._hoursdb.modify_reminder(hid, eid,
@@ -667,7 +667,7 @@ class HourTab(WinBasic):
 
     @on_message("DelSchedule")  # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
     def on_del_schedule(self, **kwargs: object):
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
         self._hoursdb.del_reminder(hid, eid)
 
@@ -675,21 +675,21 @@ class HourTab(WinBasic):
 
     @on_message("deleteItem")
     def on_del_item(self, **kwargs: object):  # come from <-`HourDetailDlg`<-`EditHourDlg`
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         detail = self._hoursdb.get_plandata(hid)
 
         children = self._hoursdb.get_children(hid)
         if len(children) > 0:
             return False, f"Couldn't delete {detail['name']} wtih children"
 
-        self._app.delete_control(f"frmItem{hid}")
-        self._app.delete_control(f"btnItem{hid}")
-        self._app.delete_control(f"lblItem{hid}")
-        self._app.delete_control(f"btnClock{hid}")
-        self._app.delete_control(f"lblSum{hid}")
+        self.delete_control(f"frmItem{hid}")
+        self.delete_control(f"btnItem{hid}")
+        self.delete_control(f"lblItem{hid}")
+        self.delete_control(f"btnClock{hid}")
+        self.delete_control(f"lblSum{hid}")
         fid = detail["fid"]
         if fid == -1:
-            self._app.delete_control(f"frmGroup{hid}")
+            self.delete_control(f"frmGroup{hid}")
 
         self._hoursdb.del_plan(hid)
 
@@ -698,7 +698,7 @@ class HourTab(WinBasic):
     @on_message("btnNewHour")
     def on_open_new_hour(self, **kwargs: object):
         x, y = cast(tuple[int, int], kwargs["mousepos"])
-        self.show_edithourdlg(self, x+20, y+20, fid=-1, id=0, db=self._hoursdb)
+        self.show_edithourdlg(self, x+20, y+20, fid=-1, hid=0, db=self._hoursdb)
         return True
 
     @on_message("NewHour")
@@ -740,7 +740,7 @@ class HourTab(WinBasic):
 
     @on_message("DeleteFatherCtrl")    # come from `TimeDatabase`
     def on_delete_fatherctrl(self, **kwargs: object):
-        fid = cast(int, kwargs["id"])
+        fid = cast(int, kwargs["hid"])
  
         children =self._hoursdb.get_children(fid)
         for sid in children:
@@ -759,14 +759,14 @@ class HourTab(WinBasic):
             hid = int(idmsg[10:])
             detail = self._hoursdb.get_plandata(hid)
             x, y = cast(tuple[int, int], kwargs["mousepos"])
-            self.show_recordhourdlg(self, x+20, y+20, id=hid, detail=detail)
+            self.show_recordhourdlg(self, x+20, y+20, hid=hid, detail=detail)
         elif idmsg.startswith("lblClock"):  # lblClock{hid}_{eid}
             msglist = idmsg.split("_")
             len_eid = len(msglist[1])
             hid = int(idmsg[8: -(len_eid + 1)])
             eid = int(idmsg[-len_eid: ])
             x, y = cast(tuple[int, int], kwargs["mousepos"])
-            lbl_clock = cast(LabelCtrl, self._app.get_control(idmsg))
+            lbl_clock = cast(LabelCtrl, self.get_control(idmsg))
             old_clock_str = lbl_clock.get_text()
             kwargs.update({"clkstr": old_clock_str})
             reminder = self._hoursdb.get_reminder(hid, eid)

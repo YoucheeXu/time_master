@@ -144,7 +144,7 @@ class RecordHourDlg(DialogCtrl):
 
     @override
     def _confirm(self, **kwargs: object):
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         detail = cast(PlanDataDict, kwargs["detail"])
         owner = cast(Container, self.owner)
 
@@ -160,12 +160,12 @@ class RecordHourDlg(DialogCtrl):
         last_time = lbl_lastime.get_text()
         duration = int(last_time[:-1])
 
-        _ = owner.process_message("RecordHour", id=hid,
+        _ = owner.process_message("RecordHour", hid=hid,
             strt_dtime=strt_dtime, duration=duration)
         # detail = self._get_hourdetail(db, hid)
         sum_minutes = detail["sums"] + duration
 
-        _ = owner.process_message("ChangeSum", id=hid, sum=sum_minutes)
+        _ = owner.process_message("ChangeSum", hid=hid, sum=sum_minutes)
 
         self.destroy(confirm=True, **kwargs)
 
