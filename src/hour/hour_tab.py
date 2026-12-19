@@ -201,7 +201,7 @@ class HourTab(WinBasic):
         self.delete_control(f"btnItem{iid}")
         self.delete_control(f"lblItem{iid}")
         self.delete_control(f"pnlClock{iid}")
-        plan = self._hoursdb.get_plandata(iid)
+        plan = self._hours_db.get_plandata(iid)
         for eid in plan["reminders"]:
             self.delete_control(f"lblClock{iid}_{eid}")
         self.delete_control(f"lblSumHour{iid}")
@@ -650,7 +650,7 @@ class HourTab(WinBasic):
     def on_new_schedule(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
         schedule = cast(ReminderDataDict, kwargs["schedule"])
-        _ = self._hoursdb.add_reminder(hid, **schedule)
+        _ = self._hours_db.add_reminder(hid, **schedule)
         pe(kwargs)
 
         return True
@@ -660,7 +660,7 @@ class HourTab(WinBasic):
         hid: int = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
         schedule = cast(ReminderDataDict, kwargs["schedule"])
-        _ = self._hoursdb.modify_reminder(hid, eid,
+        _ = self._hours_db.modify_reminder(hid, eid,
             every=schedule["every"],
             unit=schedule["unit"],
             custom=schedule["custom"],
@@ -703,7 +703,7 @@ class HourTab(WinBasic):
     @on_message("btnNewHour")
     def on_open_new_hour(self, **kwargs: object):
         x, y = cast(tuple[int, int], kwargs["mousepos"])
-        self.show_edithourdlg(self, x+20, y+20, fid=-1, hid=0, db=self._hoursdb)
+        self.show_edithourdlg(self, x+20, y+20, fid=-1, hid=0)
         return True
 
     @on_message("NewHour")
