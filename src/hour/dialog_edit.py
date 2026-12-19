@@ -375,15 +375,15 @@ class EditHourDlg(tkDialogCtrl):
         elif idmsg.startswith("lblClock"):
             cid = int(idmsg[8: -8])
             lbl_clk = cast(LabelCtrl, self.get_control(idmsg))
-            oldclkstr = cast(str, lbl_clk['text'])
+            old_clock_str = cast(str, lbl_clk['text'])
+            reminder = self._reminders[cid]["data"]
             x, y = cast(tuple[int, int], kwargs["mousepos"])
-            kwargs.update({"clkstr": oldclkstr})
-            reminder = cast(ReminderDataDict, owner.process_message("showSelClockDlg", owner=self,
-                pos=(x+20,y+20), options=kwargs))
-            clock_str, _ = reminder2str(reminder)
-            if clock_str != oldclkstr:
+            new_reminder = cast(ReminderDataDict, owner.process_message("ShowSelClockDlg", owner=self,
+                pos=(x+20,y+20), reminder=reminder))
+            clock_str, _ = reminder2str(new_reminder)
+            if clock_str != old_clock_str:
                 lbl_clk['text'] = clock_str
-                self._reminders[cid]["data"] = reminder
+                self._reminders[cid]["data"] = new_reminder
                 if self._reminders[cid]["status"] != ReminderStatusEnum.NEW:
                     self._reminders[cid]["status"] = ReminderStatusEnum.MODIFY
         else:

@@ -547,12 +547,11 @@ class HourTab(WinBasic):
 
         self._schedule.modify_event(eid, clk_time, cycbgn_dtime, custom=reminder["custom"])
 
-    @on_message("showSelClockDlg")  # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
+    @on_message("ShowSelClockDlg")  # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
     def on_show_selclock_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
-        owner = cast(Container, kwargs["owner"])
+        owner = cast(Container, kwargs.pop("owner"))
         x, y = cast(tuple[int, int], kwargs["pos"])
-        options = cast(dict[str, object], kwargs["options"])
-        return self.show_selclockdlg(owner, x, y, **options)
+        return self.show_selclockdlg(owner, x, y, **kwargs)
 
     @on_message("ShowSelScheduleDlg") # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
     def on_show_selschedule_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
@@ -633,8 +632,8 @@ class HourTab(WinBasic):
         self._hours_db.del_reminder(hid, eid)
         self._schedule.del_event(eid)
 
-        pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
-        self._app.delete_control(f"lblClock{hid}_{eid}")
+        pnl_clock = cast(ImagePanelCtrl, self.get_control(f"pnlClock{hid}"))
+        self.delete_control(f"lblClock{hid}_{eid}")
 
         hour_detail = self._hours_db.get_plandata(hid)
         num_clock = 0
