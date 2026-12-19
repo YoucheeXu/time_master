@@ -364,7 +364,7 @@ def _parse_duration0(text: str) -> int:
     m = int(match.group(2)) if match.group(2) else 0
     return h * 60 + m
 
-def _parse_duration(text: str) -> int:
+def parse_duration(text: str) -> int:
     """Parse duration string into integer minutes.
 
     Args:

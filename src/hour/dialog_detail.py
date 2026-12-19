@@ -391,12 +391,13 @@ class HourDetailDlg(tkDialogCtrl):
         strt_date = today
         records = cast(dict[int, RecordDataDict],
             self._owner.process_message("GetRecords", hid=self._hid, start_date=firstday, end_date=today))
-        for record in records.values():
-            bgn_dtime = cast(datetime.datetime, record['bgn_dtime'])
-            if bgn_dtime.date() != firstday.date():
-                total_days += 1
-            strt_date = min(strt_date, bgn_dtime.date())
-            end_date = max(end_date, bgn_dtime.date())
+        if records:
+            for record in records.values():
+                bgn_dtime = cast(datetime.datetime, record['bgn_dtime'])
+                if bgn_dtime.date() != firstday.date():
+                    total_days += 1
+                strt_date = min(strt_date, bgn_dtime.date())
+                end_date = max(end_date, bgn_dtime.date())
 
         lbl_item = cast(LabelCtrl, self.get_control("lblInfoHourDetail"))
         lbl_item.set_text(f"{self._detail["name"]}\n从{strt_date}开始")
@@ -611,8 +612,8 @@ class HourDetailDlg(tkDialogCtrl):
     @on_message("NewSchedule") # come from `EditHourDlg`
     def on_new_schedule(self, **kwargs: object):
         owner = cast(Container, self.owner)
-        reminder = cast(ReminderDataDict, kwargs["reminder"])
-        _, schedule_str = reminder2str(reminder) 
+        schedule = cast(ReminderDataDict, kwargs["schedule"])
+        _, schedule_str = reminder2str(schedule) 
         lbl_selschedule = cast(LabelCtrl,
             self.get_control("lblSelScheduleItemDetail"))
         lbl_selschedule.set_text(schedule_str)
@@ -621,8 +622,8 @@ class HourDetailDlg(tkDialogCtrl):
     @on_message("ModifySchedule")  # come from `EditHourDlg`
     def on_modify_schedule(self, **kwargs: object):
         owner = cast(Container, self.owner)
-        reminder = cast(ReminderDataDict, kwargs["reminder"])
-        _, schedule_str = reminder2str(reminder) 
+        schedule = cast(ReminderDataDict, kwargs["schedule"])
+        _, schedule_str = reminder2str(schedule) 
         lbl_selschedule = cast(LabelCtrl,
             self.get_control("lblSelScheduleItemDetail"))
         lbl_selschedule.set_text(schedule_str)

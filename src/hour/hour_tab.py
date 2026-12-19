@@ -27,8 +27,8 @@ from src.database.time_database_type import (
     TimeUnit,
     default_plan_data,
     default_reminder_data,
+    parse_duration,
     reminder2str,
-    schedulestr2reminder,
     str2time,
 )
 from src.hour.dialog_detail import HourDetailDlg
@@ -92,9 +92,6 @@ class HourTab(WinBasic):
 
         self._reminder: ReminderDataDict = default_reminder_data()
         self._old_reminder: ReminderDataDict = default_reminder_data()
-
-        self._schedulestr: str = ""
-        self._old_schedulestr: str = ""
 
         self._hoursdb: TimeDatabase = TimeDatabase()
 
@@ -405,7 +402,7 @@ class HourTab(WinBasic):
             y (type): _description_
         """
         self._selschedule_dlg.do_show(owner, (x, y), **kwargs)
-        return self._schedulestr
+        return self._reminder
 
     def _str2duration(self, duration_str: str):
         PATTERN = re.compile(
@@ -434,13 +431,11 @@ class HourTab(WinBasic):
 
     def _selscheduledlg_beforego(self, **kwargs: object):
         po(f"_selscheduledlg_beforego: {kwargs}")
-        schedule_str = cast(str, kwargs['schedulestr'])
-        self._old_schedulestr = schedule_str
+        schedule = cast(ReminderDataDict, kwargs['schedule'])
+        self._old_reminder = schedule
 
         cmb_selunit = cast(ComboboxCtrl, self._selschedule_dlg.get_control("cmbSelUnit"))
         cmb_selval = cast(ComboboxCtrl, self._selschedule_dlg.get_control("cmbSelVal"))
-
-        schedule = schedulestr2reminder(schedule_str)
 
         unit = schedule["unit"]
         if unit == TimeUnit.DAY:
@@ -464,7 +459,7 @@ class HourTab(WinBasic):
         cmb_selval.set_val(val_str)
 
     def _selscheduledlg_cancel(self, **_: object):
-        self._schedulestr = self._old_schedulestr
+        self._reminder = self._old_reminder
 
     def _selscheduledlg_confirm(self, **kwargs: object) -> tuple[bool, str]:
         """ _summary_
@@ -475,12 +470,23 @@ class HourTab(WinBasic):
         cmb_selval = cast(ComboboxCtrl, self._selschedule_dlg.get_control("cmbSelVal"))
         duration_str = cmb_selval.get_val()
         if duration_str == "不计划":
-            self._schedulestr = ""
+            self._reminder = default_reminder_data()
         else:
             cmb_selunit = cast(ComboboxCtrl, self._selschedule_dlg.get_control("cmbSelUnit"))
             unit_str = cmb_selunit.get_val()
 
-            self._schedulestr = f"{unit_str} {duration_str}"
+            new_schedule = cast(ReminderDataDict, kwargs["schedule"])
+            match unit_str:
+                case "Everyday":
+                    new_unit = TimeUnit.DAY
+                case "Everyweek":
+                    new_unit = TimeUnit.WEEK
+                case _:
+                    raise KeyError(f"unknown unit: {unit_str}")
+            new_schedule["every"] = 1
+            new_schedule["unit"] = new_unit
+            new_schedule["duration"] = parse_duration(duration_str)
+            self._reminder = new_schedule
 
         return True, ""
 
@@ -550,10 +556,9 @@ class HourTab(WinBasic):
 
     @on_message("ShowSelScheduleDlg") # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
     def on_show_selschedule_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
-        owner = cast(Container, kwargs["owner"])
+        owner = cast(Container, kwargs.pop("owner"))
         x, y = cast(tuple[int, int], kwargs["pos"])
-        options = cast(dict[str, object], kwargs["options"])
-        return self.show_selscheduledlg(owner, x, y, **options)
+        return self.show_selscheduledlg(owner, x, y, **kwargs)
 
     @on_message("RecordHour")  # come from `RecordHourDlg`
     def on_record(self, **kwargs: object):  # come from `RecordHourDlg`
@@ -644,8 +649,8 @@ class HourTab(WinBasic):
     @on_message("NewSchedule") # come from <-`HourDetailDlg`<-`EditHourDlg`<-`SelScheduleDlg`
     def on_new_schedule(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
-        reminder = cast(ReminderDataDict, kwargs["reminder"])
-        _ = self._hoursdb.add_reminder(hid, **reminder)
+        schedule = cast(ReminderDataDict, kwargs["schedule"])
+        _ = self._hoursdb.add_reminder(hid, **schedule)
         pe(kwargs)
 
         return True
@@ -654,12 +659,12 @@ class HourTab(WinBasic):
     def on_modify_schedule(self, **kwargs: object):
         hid: int = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
-        reminder = cast(ReminderDataDict, kwargs["reminder"])
+        schedule = cast(ReminderDataDict, kwargs["schedule"])
         _ = self._hoursdb.modify_reminder(hid, eid,
-            every=reminder["every"],
-            unit=reminder["unit"],
-            custom=reminder["custom"],
-            duration=reminder["duration"],
+            every=schedule["every"],
+            unit=schedule["unit"],
+            custom=schedule["custom"],
+            duration=schedule["duration"],
             cycbgn_dtime=datetime.datetime.now(),
         )
 
