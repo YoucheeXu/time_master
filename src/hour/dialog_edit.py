@@ -1,4 +1,3 @@
-import tkinter as tk
 import xml.etree.ElementTree as et
 from typing import cast, override
 from uuid import uuid4
@@ -13,11 +12,12 @@ from pygui_simple.tkwin.tkcontrols import (
     SlideSwitchCtrl,
 )
 from pygui_simple.winbasic import Container, WinBasic, on_message
-from pyutilities_simple.logit import pe, po, pv
+from pyutilities_simple.logit import pe, po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 from src.database.time_database import TimeDatabase
 from src.database.time_database_type import (
     IconTuple,
+    PlanDataDict,
     ReminderDataDict,
     clockstr2reminder,
     default_reminder_data,
@@ -109,14 +109,13 @@ class EditHourDlg(tkDialogCtrl):
         po(f"_edithourdlg_beforego: {kwargs}")
         fid = cast(int, kwargs["fid"])
         self._old_fid = fid
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
         self._hid = hid
-        db = cast(TimeDatabase, kwargs["db"])
         owner = cast(Container, self.owner)
 
         if fid != -1:
             lbl_father = cast(LabelCtrl, self.get_control("lblSelFatherEditHour"))
-            detail_father = self._get_hourdetail(db, fid)
+            detail_father = cast(PlanDataDict, owner.process_message("GetHourDetail", hid=fid))
             name_father = detail_father["name"]
             pv(name_father)
             lbl_father['text'] = name_father
@@ -133,7 +132,7 @@ class EditHourDlg(tkDialogCtrl):
             grp, idx = 0, 0
         else:
             self.title("Edit Item")
-            detail = self._get_hourdetail(db, hid)
+            detail = cast(PlanDataDict, owner.process_message("GetHourDetail", hid=hid))
             pv(detail)
 
             ent_name = cast(EntryCtrl, self.get_control("txtItemEditHour"))
@@ -187,7 +186,7 @@ class EditHourDlg(tkDialogCtrl):
         po(f"_edithourdlg_confirm: {kwargs}")
         owner = cast(Container, self.owner)
         fid = cast(int, kwargs["fid"])
-        hid = cast(int, kwargs["id"])
+        hid = cast(int, kwargs["hid"])
 
         reminders: dict[int, ReminderDataDict] = {}
         for reminder in self._reminders:

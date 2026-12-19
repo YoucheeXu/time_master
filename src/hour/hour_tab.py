@@ -15,7 +15,7 @@ from pygui_simple.tkwin.tkcontrols import (
     ImagePanelCtrl,
     LabelCtrl,
 )
-from pygui_simple.winbasic import Container, Widget, WinBasic, on_message
+from pygui_simple.winbasic import Container, WinBasic, on_message
 from pyutilities_simple.logit import pe, po, pv
 
 from src.action_sys import ActTyp
@@ -553,6 +553,14 @@ class HourTab(WinBasic):
 
         return True
 
+    @on_message("GetRecords")
+    def on_get_records(self, **kwargs: object):
+        hid = cast(int, kwargs["hid"])
+        start_date = cast(datetime.date, kwargs["start_date"])
+        end_date = cast(datetime.date | None, kwargs.get("end_date", None))
+        records = self._hoursdb.get_records(start_date, hid, end_date)
+        return records
+
     @on_message("ChangeSum")   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
     def on_change_sum(self, **kwargs: object):   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
         hid = cast(int, kwargs["id"])
@@ -696,6 +704,17 @@ class HourTab(WinBasic):
 
         return True
 
+    @on_message("GetHourDetail")
+    def on_get_hour_detail(self, **kwargs: object):
+        hid = cast(int, kwargs["hid"])
+        plan_data = self._hoursdb.get_plandata(hid)
+        return plan_data
+
+    @on_message("GetChildren")
+    def on_get_children(self, **kwargs: object):
+        hid = cast(int, kwargs["hid"])
+        return self._hoursdb.get_children(hid)
+
     @on_message("getImagePath") # come from `HourDetailDlg`
     def on_get_image_path(self, **kwargs: object):
         group = cast(int, kwargs["group"])
@@ -722,7 +741,7 @@ class HourTab(WinBasic):
         if idmsg.startswith("btnItem"):
             hid = int(idmsg[7:])
             x, y = cast(tuple[int, int], kwargs["mousepos"])
-            self.show_hourdetaildlg(self, x+20, y+20, id=hid, db=self._hoursdb)
+            self.show_hourdetaildlg(self, x+20, y+20, hid=hid)
         elif idmsg.startswith("lblSumHour"):
             hid = int(idmsg[10:])
             detail = self._hoursdb.get_plandata(hid)
