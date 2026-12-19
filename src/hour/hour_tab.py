@@ -93,7 +93,7 @@ class HourTab(WinBasic):
         self._reminder: ReminderDataDict = default_reminder_data()
         self._old_reminder: ReminderDataDict = default_reminder_data()
 
-        self._hoursdb: TimeDatabase = TimeDatabase()
+        self._hours_db: TimeDatabase = TimeDatabase()
 
         self._recordlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\RecordHourDlg.xml")
         self._detaildlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\HourDetailDlg.xml")
@@ -104,7 +104,7 @@ class HourTab(WinBasic):
         Args:
             dbpath (type): _description_
         """
-        return self._hoursdb.open(dbpath)
+        return self._hours_db.open(dbpath)
 
     def new_hours(self, dbpath: str):
         """ _summary_
@@ -119,7 +119,7 @@ class HourTab(WinBasic):
             dbpath (type): _description_
         """
         _ = self._open(dbpath)
-        plans = self._hoursdb.read_plans()
+        plans = self._hours_db.read_plans()
         for pid, plandata in plans.items():
             name = plandata["name"]
             iid = cast(IconTuple, plandata["iid"])
@@ -534,7 +534,7 @@ class HourTab(WinBasic):
 
     def modify_clock(self, hid: int, eid: int, clk_time: datetime.time, custom: DayType):
         cycbgn_dtime = datetime.datetime.now()
-        reminder = self._hoursdb.modify_reminder(hid, eid,
+        reminder = self._hours_db.modify_reminder(hid, eid,
             clk_time=clk_time,
             every=1,
             unit=TimeUnit.WEEK,
@@ -565,8 +565,8 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         strt_dtime = cast(datetime.datetime, kwargs["strt_dtime"])
         duration = cast(int, kwargs["duration"])
-        name = self._hoursdb.get_plandata(hid)["name"]
-        _ = self._hoursdb.add_record(pid=hid, name=name,
+        name = self._hours_db.get_plandata(hid)["name"]
+        _ = self._hours_db.add_record(pid=hid, name=name,
             bgn_dtime=strt_dtime, duration=duration)
 
         return True
@@ -576,7 +576,7 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         start_date = cast(datetime.date, kwargs["start_date"])
         end_date = cast(datetime.date | None, kwargs.get("end_date", None))
-        records = self._hoursdb.get_records(start_date, hid, end_date)
+        records = self._hours_db.get_records(start_date, hid, end_date)
         return records
 
     @on_message("ChangeSum")   # come from RecordHourDlg or HourDetailDlg <- RecordHourDlg
@@ -584,7 +584,7 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         sum_minutes= cast(int, kwargs["sum"])
         self.update_hourctrl_attrib(hid, "sum", sum_minutes)
-        _ = self._hoursdb.modify_plan(hid, sums=sum_minutes)
+        _ = self._hours_db.modify_plan(hid, sums=sum_minutes)
 
         return True
 
@@ -596,7 +596,7 @@ class HourTab(WinBasic):
         imagepath = self._get_imagepath(grp, idx)
         self.update_hourctrl_attrib(hid, "image", imagepath)
         icon = IconTuple(grp, idx)
-        _ = self._hoursdb.modify_plan(hid, iid=icon)
+        _ = self._hours_db.modify_plan(hid, iid=icon)
 
         return True
 
@@ -605,7 +605,7 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         name = cast(str, kwargs["name"])
         reminder = cast(ReminderDataDict, kwargs["reminder"])
-        eid = self._hoursdb.add_reminder(hid, **reminder)
+        eid = self._hours_db.add_reminder(hid, **reminder)
         if clk_time := reminder['clk_time']:
             self._schedule.add_event(eid, name, clk_time, reminder['every'],
                 reminder['unit'], reminder['custom'],
@@ -630,13 +630,13 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
         # reminder = cast(ReminderDataDict, kwargs["reminder"])
-        self._hoursdb.del_reminder(hid, eid)
+        self._hours_db.del_reminder(hid, eid)
         self._schedule.del_event(eid)
 
         pnl_clock = cast(ImagePanelCtrl, self._app.get_control(f"pnlClock{hid}"))
         self._app.delete_control(f"lblClock{hid}_{eid}")
 
-        hour_detail = self._hoursdb.get_plandata(hid)
+        hour_detail = self._hours_db.get_plandata(hid)
         num_clock = 0
         for reminder in hour_detail["reminders"].values():
             if reminder["clk_time"]:
@@ -674,16 +674,16 @@ class HourTab(WinBasic):
     def on_del_schedule(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
         eid = cast(int, kwargs["eid"])
-        self._hoursdb.del_reminder(hid, eid)
+        self._hours_db.del_reminder(hid, eid)
 
         return True
 
     @on_message("deleteItem")
     def on_del_item(self, **kwargs: object):  # come from <-`HourDetailDlg`<-`EditHourDlg`
         hid = cast(int, kwargs["hid"])
-        detail = self._hoursdb.get_plandata(hid)
+        detail = self._hours_db.get_plandata(hid)
 
-        children = self._hoursdb.get_children(hid)
+        children = self._hours_db.get_children(hid)
         if len(children) > 0:
             return False, f"Couldn't delete {detail['name']} wtih children"
 
@@ -696,7 +696,7 @@ class HourTab(WinBasic):
         if fid == -1:
             self.delete_control(f"frmGroup{hid}")
 
-        self._hoursdb.del_plan(hid)
+        self._hours_db.del_plan(hid)
 
         return True, f"Success to delete {detail['name']}"
 
@@ -713,11 +713,11 @@ class HourTab(WinBasic):
         iid = cast(IconTuple, kwargs["iid"])
         reminders = cast(dict[int, ReminderDataDict], kwargs["reminders"])
 
-        plandata = default_plan_data()
-        plandata["fid"] = fid
-        plandata["iid"] = iid
-        plandata["name"] = name
-        hid = self._hoursdb.add_plan(**plandata)
+        plan_data = default_plan_data()
+        plan_data["fid"] = fid
+        plan_data["iid"] = iid
+        plan_data["name"] = name
+        hid = self._hours_db.add_plan(**plan_data)
         self.create_hourctrl(hid, name, iid, reminders, 0, fid)
 
         return True
@@ -725,13 +725,13 @@ class HourTab(WinBasic):
     @on_message("GetHourDetail")
     def on_get_hour_detail(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
-        plan_data = self._hoursdb.get_plandata(hid)
+        plan_data = self._hours_db.get_plandata(hid)
         return plan_data
 
     @on_message("GetChildren")
     def on_get_children(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
-        return self._hoursdb.get_children(hid)
+        return self._hours_db.get_children(hid)
 
     @on_message("getImagePath") # come from `HourDetailDlg`
     def on_get_image_path(self, **kwargs: object):
@@ -747,7 +747,7 @@ class HourTab(WinBasic):
     def on_delete_fatherctrl(self, **kwargs: object):
         fid = cast(int, kwargs["hid"])
  
-        children =self._hoursdb.get_children(fid)
+        children =self._hours_db.get_children(fid)
         for sid in children:
             self.delete_hourctrl(fid, sid)
         self.delete_hourctrl(-1, fid)
@@ -762,7 +762,7 @@ class HourTab(WinBasic):
             self.show_hourdetaildlg(self, x+20, y+20, hid=hid)
         elif idmsg.startswith("lblSumHour"):
             hid = int(idmsg[10:])
-            detail = self._hoursdb.get_plandata(hid)
+            detail = self._hours_db.get_plandata(hid)
             x, y = cast(tuple[int, int], kwargs["mousepos"])
             self.show_recordhourdlg(self, x+20, y+20, hid=hid, detail=detail)
         elif idmsg.startswith("lblClock"):  # lblClock{hid}_{eid}
@@ -774,7 +774,7 @@ class HourTab(WinBasic):
             lbl_clock = cast(LabelCtrl, self.get_control(idmsg))
             old_clock_str = lbl_clock.get_text()
             kwargs.update({"clkstr": old_clock_str})
-            reminder = self._hoursdb.get_reminder(hid, eid)
+            reminder = self._hours_db.get_reminder(hid, eid)
             new_reminder = self.show_selclockdlg(self,
                 x+20, y+20, hid=hid, eid=eid, reminder=reminder, **kwargs)
             clock_time = new_reminder["clk_time"]
@@ -790,5 +790,5 @@ class HourTab(WinBasic):
     def destroy(self, **kwargs: object):
         """ _summary_
         """
-        _ = self._hoursdb.close()
+        _ = self._hours_db.close()
         super().destroy(**kwargs)
