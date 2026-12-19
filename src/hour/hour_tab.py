@@ -25,10 +25,11 @@ from src.database.time_database_type import (
     IconTuple,
     ReminderDataDict,
     TimeUnit,
-    clockstr2reminder,
     default_plan_data,
+    default_reminder_data,
     reminder2str,
     schedulestr2reminder,
+    str2time,
 )
 from src.hour.dialog_detail import HourDetailDlg
 from src.hour.dialog_edit import EditHourDlg
@@ -84,13 +85,13 @@ class HourTab(WinBasic):
         self._selclock_dlg.register_eventhandler("beforego", self._selclockdlg_beforego)
         self._selclock_dlg.register_eventhandler("cancel", self._selclockdlg_cancel)
 
-        self._clkstr: str = ""
-        self._old_clkstr: str = ""
-
         self._selschedule_dlg: DialogCtrl = cast(DialogCtrl, self._app.get_control("dlgSelSchedule"))
         self._selschedule_dlg.register_eventhandler("confirm", self._selscheduledlg_confirm)
         self._selschedule_dlg.register_eventhandler("beforego", self._selscheduledlg_beforego)
         self._selschedule_dlg.register_eventhandler("cancel", self._selscheduledlg_cancel)
+
+        self._reminder: ReminderDataDict = default_reminder_data()
+        self._old_reminder: ReminderDataDict = default_reminder_data()
 
         self._schedulestr: str = ""
         self._old_schedulestr: str = ""
@@ -346,13 +347,14 @@ class HourTab(WinBasic):
             kwargs (type): _description_
         """
         self._selclock_dlg.do_show(owner, (x, y), **kwargs)
-        return self._clkstr
+        return self._reminder
 
     def _selclockdlg_beforego(self, **kwargs: object):
         po(f"_selclockdlg_beforego: {kwargs}")
-        clkstr = cast(str, kwargs['clkstr'])
-        self._old_clkstr = clkstr
-        clkstr_list = clkstr.split()
+        reminder = cast(ReminderDataDict, kwargs['reminder'])
+        self._old_reminder = reminder
+        clock_str, _ = reminder2str(reminder)
+        clkstr_list = clock_str.split()
         cmb_selday = cast(ComboboxCtrl, self._selclock_dlg.get_control("cmbSelDay"))
         cmb_selday.set_val(clkstr_list[0])
         time_list = clkstr_list[1].split(":")
@@ -362,7 +364,7 @@ class HourTab(WinBasic):
         cmb_selminute.set_val(time_list[1])
 
     def _selclockdlg_cancel(self, **_: object):
-        self._clkstr = self._old_clkstr
+        self._reminder = self._old_reminder
 
     def _selclockdlg_confirm(self, **kwargs: object) -> tuple[bool, str]:
         """ _summary_
@@ -372,16 +374,27 @@ class HourTab(WinBasic):
         po(f"_selclockdlg_confirm: {kwargs}")
         # owner = cast(Container, self._selclock_dlg.owner)
         cmb_selday = cast(ComboboxCtrl, self._selclock_dlg.get_control("cmbSelDay"))
-        sel_day = cmb_selday.get_val()
+        day_str = cmb_selday.get_val()
         cmb_selhour = cast(ComboboxCtrl, self._selclock_dlg.get_control("cmbSelHour"))
         sel_hour = cmb_selhour.get_val()
         cmb_selminute = cast(ComboboxCtrl, self._selclock_dlg.get_control("cmbSelMinute"))
         sel_minute = cmb_selminute.get_val()
         hour = int(sel_hour)
         minute = int(sel_minute)
-        clk_str = f"{sel_day} {hour:02}:{minute:02}"
-        self._clkstr = clk_str
-        pv(self._clkstr)
+        new_reminder = cast(ReminderDataDict, kwargs["reminder"])
+        new_reminder["clk_time"] = str2time(f"{hour}:{minute}")
+        match day_str:
+            case "Everyday":
+                day_type = DayType.EVERYDAY
+            case "Workday":
+                day_type = DayType.WORKDAY
+            case "Holiday":
+                day_type = DayType.HOLIDAY
+            case _:
+                raise KeyError(f"unknown day type: {day_str}")
+        new_reminder["custom"] = day_type
+        self._reminder = new_reminder
+        pv(self._reminder)
         return True, ""
 
     def show_selscheduledlg(self, owner: Container | None = None, x: int = 0, y: int = 0, **kwargs: object):
@@ -754,14 +767,16 @@ class HourTab(WinBasic):
             eid = int(idmsg[-len_eid: ])
             x, y = cast(tuple[int, int], kwargs["mousepos"])
             lbl_clock = cast(LabelCtrl, self._app.get_control(idmsg))
-            oldclkstr = lbl_clock.get_text()
-            kwargs.update({"clkstr": oldclkstr})
-            clkstr = self.show_selclockdlg(self, x+20, y+20, id=hid, eid=eid, **kwargs)
-            reminder = clockstr2reminder(clkstr)
-            clk_time = reminder["clk_time"]
-            assert clk_time is not None
-            if clkstr != oldclkstr:
-                self.modify_clock(hid, eid, clk_time, cast(DayType, reminder["custom"]))
+            old_clock_str = lbl_clock.get_text()
+            kwargs.update({"clkstr": old_clock_str})
+            reminder = self._hoursdb.get_reminder(hid, eid)
+            new_reminder = self.show_selclockdlg(self,
+                x+20, y+20, hid=hid, eid=eid, reminder=reminder, **kwargs)
+            clock_time = new_reminder["clk_time"]
+            clock_str, _ = reminder2str(new_reminder)
+            assert clock_time is not None
+            if clock_str != old_clock_str:
+                self.modify_clock(hid, eid, clock_time, cast(DayType, reminder["custom"]))
         else:
             return super().process_message(idmsg, **kwargs)
         return True
