@@ -4,7 +4,7 @@ import json
 import os
 import tkinter.filedialog as tkFileDialog
 from threading import Thread
-from typing import cast
+from typing import cast, override
 
 from pygui_simple.tkwin.tkcontrols import (
     MenuCtrl,  # pyright: ignore[reportUnusedImport]  # noqa: F401
@@ -13,6 +13,7 @@ from pygui_simple.tkwin.tkcontrols import (
     StyleCtrl,  # pyright: ignore[reportUnusedImport]  # noqa: F401
 )
 from pygui_simple.tkwin.tkwin import tkWin
+from pygui_simple.winbasic import Container, on_message
 
 from src.hour.hour_tab import HourTab
 from src.project.project_tab import ProjectTab
@@ -20,7 +21,7 @@ from src.schedule import Schedule
 from src.todo.todo_tab import TodoTab
 
 
-class TimeMasterApp:
+class TimeMasterApp(Container):
     """ _summary_
 
     Attributes:
@@ -90,24 +91,26 @@ class TimeMasterApp:
                     self.open_user(user_path)
                     break
 
-    def process_message(self, idmsg: str, **kwargs: object):
-        match idmsg:
-            case "NewUser":
-                usrpath = tkFileDialog.askdirectory(
-                    title="Create user path",
-                    initialdir=os.path.join(self._app_path, "data")
-                )
-                if usrpath:
-                    self.open_user(usrpath)
-            case "OpenUser":
-                usrpath = tkFileDialog.askdirectory(
-                    title="Select user path",
-                    initialdir=os.path.join(self._app_path, "data")
-                )
-                if usrpath:
-                    self.open_user(usrpath)
-            case _:
-                return None
+    @on_message("NewUser")
+    def on_new_user(self, **_: object):
+        usrpath = tkFileDialog.askdirectory(
+            title="Create user path",
+            initialdir=os.path.join(self._app_path, "data")
+        )
+        if usrpath:
+            self.open_user(usrpath)        
+
+        return True
+
+    @on_message("OpenUser")
+    def on_open_user(self, **_: object):
+        usrpath = tkFileDialog.askdirectory(
+            title="Select user path",
+            initialdir=os.path.join(self._app_path, "data")
+        )
+        if usrpath:
+            self.open_user(usrpath)
+
         return True
 
     def run(self):
@@ -125,6 +128,7 @@ class TimeMasterApp:
         # r2.join()
         self._gui.go()
 
+    @override
     def destroy(self, **kwargs: object):
         """ _summary_
         """
