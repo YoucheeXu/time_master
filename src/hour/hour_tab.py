@@ -318,8 +318,8 @@ class HourTab(WinBasic):
 
         return True, ""
 
-    def show_recordhourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
-            **kwargs: object):
+    @on_message("ShowRecordHourDialog")
+    def show_recordhourdlg(self, **kwargs: object):
         """ _summary_
         Args:
             owner (type): _description_
@@ -327,9 +327,9 @@ class HourTab(WinBasic):
             y (type): _description_
             kwargs (type): _description_
         """
-        # dlg_id = "dlgRecordHour"
-        # dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
-        dlg = RecordHourDlg(self, self._recordlg_cfg, self._app)
+        owner = cast(WinBasic, kwargs.pop("owner"))
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        dlg = RecordHourDlg(self, self._recordlg_cfg, owner)
         dlg.do_show(owner, (x, y), **kwargs)
 
     def show_edithourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
@@ -391,7 +391,7 @@ class HourTab(WinBasic):
         return self.show_selscheduledlg(owner, x, y, **kwargs)
 
     @on_message("RecordHour")  # come from `RecordHourDlg`
-    def on_record(self, **kwargs: object):  # come from `RecordHourDlg`
+    def on_record_hour(self, **kwargs: object):  # come from `RecordHourDlg`
         hid = cast(int, kwargs["hid"])
         strt_dtime = cast(datetime.datetime, kwargs["strt_dtime"])
         duration = cast(int, kwargs["duration"])
