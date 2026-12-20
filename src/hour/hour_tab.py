@@ -329,8 +329,6 @@ class HourTab(WinBasic):
             y (type): _description_
             kwargs (type): _description_
         """
-        # dlg_id = "dlgEditHour"
-        # dlg_cfg = self._gui.get_customctrlcfg(dlg_id)
         dlg = EditHourDlg(self._app, self._editdlg_cfg)
         dlg.do_show(owner, (x, y), **kwargs)
 
@@ -378,6 +376,7 @@ class HourTab(WinBasic):
     def on_show_selschedule_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
         owner = cast(Container, kwargs.pop("owner"))
         x, y = cast(tuple[int, int], kwargs["mousepos"])
+
         return self.show_selscheduledlg(owner, x, y, **kwargs)
 
     @on_message("RecordHour")  # come from `RecordHourDlg`
@@ -520,6 +519,7 @@ class HourTab(WinBasic):
     def on_open_new_hour(self, **kwargs: object):
         x, y = cast(tuple[int, int], kwargs["mousepos"])
         self.show_edithourdlg(self, x+20, y+20, fid=-1, hid=0)
+
         return True
 
     @on_message("NewHour")
@@ -542,11 +542,13 @@ class HourTab(WinBasic):
     def on_get_hour_detail(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
         plan_data = self._hours_db.get_plandata(hid)
+
         return plan_data
 
     @on_message("GetChildren")
     def on_get_children(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
+
         return self._hours_db.get_children(hid)
 
     @on_message("GetImagePath") # come from `HourDetailDlg`
@@ -557,6 +559,7 @@ class HourTab(WinBasic):
 
     @on_message("GetImagesDict")   # come from `EditHourDlg`
     def on_get_images_dict(self, **_: object):
+
         return self._images_dict
 
     @on_message("DeleteFatherCtrl")    # come from `TimeDatabase`

@@ -439,18 +439,18 @@ class HourDetailPage(tkPageCtrl):
         lbl_selschedule = cast(LabelCtrl, self.get_control("lblSelScheduleItemDetail"))
         lbl_selschedule['text'] = schedule_str
 
-        parent = cast(FrameCtrl, self.get_control("frmSubItmes"))
+        # draw subchildren
+        frm_subitems = cast(FrameCtrl, self.get_control("frmSubItmes"))
         children = cast(dict[int, Plan], self._owner.process_message("GetChildren", hid=self._hid))
         idx = 0
-        if children:
-            for cid, child in children.items():
-                icon = cast(IconTuple, child.data["iid"])
-                self._children[idx] = HourTuple(hid=cid, name=child.data["name"],
-                    iid=icon, fid=child.data["fid"],
-                    reminders=child.data["reminders"], sums=child.data["sums"])
-                self._create_childctrl(parent, idx, child.data["name"],
-                    icon, f"{child.data["sums"] / 60: .1f}")
-                idx += 1
+        for cid, child in children.items():
+            iid = cast(IconTuple, child.data["iid"])
+            self._children[idx] = HourTuple(hid=cid, name=child.data["name"],
+                iid=iid, fid=child.data["fid"],
+                reminders=child.data["reminders"], sums=child.data["sums"])
+            self._create_childctrl(frm_subitems, idx, child.data["name"],
+                iid, f"{child.data["sums"] / 60: .1f}")
+            idx += 1
         self._last_cid = len(self._children) - 1
         lbl_totalsubitems = cast(LabelCtrl, self.get_control("lblTotalChildren"))
         lbl_totalsubitems["text"] = f"共{idx}个子项目"
@@ -528,8 +528,6 @@ class HourDetailPage(tkPageCtrl):
             x (type): _description_
             y (type): _description_
         """
-        # dlg_id = "dlgEditHour"
-        # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
         dlg = EditHourDlg(self, self._editdlg_cfg)
         dlg.do_show(owner, (x, y), **kwargs)
 
@@ -607,9 +605,10 @@ class HourDetailPage(tkPageCtrl):
     @on_message("SumClock") # come from `EditHourDlg`
     def on_sum_clock(self, **kwargs: object):
         lbl_selclock = cast(LabelCtrl,
-			self.get_control("lblSelClockItemDetail"))
+            self.get_control("lblSelClockItemDetail"))
         clock_str = cast(str, kwargs["clock_str"])
         lbl_selclock.set_text(clock_str)
+
         return True
 
     @on_message("NewSchedule") # come from `EditHourDlg`
@@ -662,6 +661,7 @@ class HourDetailPage(tkPageCtrl):
             reminders, 0)
         lbl_totalsubitems = cast(LabelCtrl, self.get_control("lblTotalChildren"))
         lbl_totalsubitems["text"] = f"共{len(self._children)}个子项目"
+
         return True
 
     @on_message("btnRecordHourDetail")
@@ -670,6 +670,7 @@ class HourDetailPage(tkPageCtrl):
         x, y = cast(tuple[int, int], kwargs["mousepos"])
         self.show_recordhourdlg(self, x+20, y+20,
             fid=fid, hid=self._hid, detail=self._detail)
+
         return True
 
     @on_message("ChangeSum")   # come from `RecordHourDlg`
@@ -688,24 +689,28 @@ class HourDetailPage(tkPageCtrl):
     def on_prev_day(self, **_: object):
         self._firstday -= datetime.timedelta(days=1)
         self._plot_weekview(self._hid, self._detail, self._firstday)
+
         return True
 
     @on_message("btnPrevWeekHour")
     def on_prev_week(self, **_: object):
         self._firstday -= datetime.timedelta(days=7)
         self._plot_weekview(self._hid, self._detail, self._firstday)
+
         return True
 
     @on_message("btnNextDayHour")
     def on_next_day(self, **_: object):
         self._firstday += datetime.timedelta(days=1)
         self._plot_weekview(self._hid, self._detail, self._firstday)
+
         return True
 
     @on_message("btnNextWeekHour")
     def on_next_week(self, **_: object):
         self._firstday += datetime.timedelta(days=7)
         self._plot_weekview(self._hid, self._detail, self._firstday)
+
         return True
 
     @on_message("DeleteItem")  # come from `EditHourDlg`

@@ -207,21 +207,21 @@ class EditHourDlg(tkDialogCtrl):
             sum_clock_str = ""
             for reminder in self._reminders:
                 eid = reminder["eid"]
-                data = reminder["data"]
+                reminder_data = reminder["data"]
                 status = reminder["status"]
-                clk_time = data["clk_time"]
-                custom = data["custom"]
-                clk_str, _ = reminder2str(data)
+                clk_time = reminder_data["clk_time"]
+                custom = reminder_data["custom"]
+                clk_str, _ = reminder2str(reminder_data)
 
                 if status == ReminderStatusEnum.NEW:
-                    _ = owner.process_message("NewClock", hid=hid, name=name, reminder=data)
+                    _ = owner.process_message("NewClock", hid=hid, name=name, reminder=reminder_data)
                     sum_clock_str += " " + clk_str
                 elif status == ReminderStatusEnum.MODIFY:
                     _ = owner.process_message("ModifyClock", hid=hid, eid=eid,
                     clk_time=clk_time, custom=custom, clk_str=clk_str)
                     sum_clock_str += " " + clk_str
                 elif status == ReminderStatusEnum.DELETE:
-                    _ = owner.process_message("DelClock", hid=hid, eid=eid, reminder=data)
+                    _ = owner.process_message("DelClock", hid=hid, eid=eid, reminder=reminder_data)
                 else:
                     sum_clock_str += " " + clk_str
 
@@ -246,14 +246,13 @@ class EditHourDlg(tkDialogCtrl):
         else:   # New item
             lst_itemimage = cast(PicsListviewCtrl,
                 self.get_control("lstImageEditHour"))
-            iid = lst_itemimage.get_selected()
-            icon = IconTuple(*iid)
+            iid = IconTuple(*lst_itemimage.get_selected())
             if fid == -1:
                 _ = owner.process_message("NewHour",
-                    name=name, fid=fid, iid=icon,
+                    name=name, fid=fid, iid=iid,
                     reminders=reminders)
             else:
-                _ = owner.process_message("CreateChild", name=name, iid=icon,
+                _ = owner.process_message("CreateChild", name=name, iid=iid,
                     fid=fid, reminders=reminders)
 
         self.destroy(confirm=True, **kwargs)
@@ -309,6 +308,7 @@ class EditHourDlg(tkDialogCtrl):
         self._add_clockctrl(eid, clock_str, reminder_data, True)
         if not self._frm_moreclock:
             self._add_clockctrl(0, "点击添加更多提醒时间", default_reminder_data())
+
         return True
 
     @on_message("btnMoreClockEditHour", "lblMoreClockEditHour")
@@ -322,6 +322,7 @@ class EditHourDlg(tkDialogCtrl):
         self._add_clockctrl(eid, clock_str, reminder_data, True)
         if self._frm_moreclock:
             self._frm_moreclock.control.grid_configure(row=len(self._reminders)+1)
+
         return True
 
     @on_message("lblSelScheduleEditHour")
@@ -352,12 +353,13 @@ class EditHourDlg(tkDialogCtrl):
             else:
                 self._schedule["data"] = default_reminder_data()
                 self._schedule["status"] = ReminderStatusEnum.DELETE
-
+    
         return True
 
     @on_message("btnDelItemEditHour")
     def on_del_hour(self, **_: object):
         self.destroy()
+
         return self.owner.process_message("DeleteItem", hid=self._hid)
 
     @on_message("DelClock")

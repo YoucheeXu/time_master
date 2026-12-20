@@ -120,6 +120,7 @@ class RecordHourDlg(DialogCtrl):
             # clk = "00:" + clk
             h, m = divmod(int(clk), 60)
             clk = f"{h: 02d}:{m: 02d}"
+
         return clk
 
     @on_message("lblSelLastRecordHour")
@@ -162,7 +163,6 @@ class RecordHourDlg(DialogCtrl):
 
         _ = owner.process_message("RecordHour", hid=hid,
             strt_dtime=strt_dtime, duration=duration)
-        # detail = self._get_hourdetail(db, hid)
         sum_minutes = detail["sums"] + duration
 
         _ = owner.process_message("ChangeSum", hid=hid, sum=sum_minutes)
