@@ -17,6 +17,7 @@ from src.database.time_database_type import (
     StatusEnum,
 )
 from src.pagectrl import PageCtrl
+from src.project.dialog_edit import EditProjectDialog
 from src.project.page_project import ProjectPage
 from src.project.project_type import Project, ProjectData, default_project_data
 from src.schedule import Schedule
@@ -232,6 +233,14 @@ class ProjectTab(WinBasic):
         completed = cast(bool, kwargs["completed"])
         status = StatusEnum.COMPLETED if completed else StatusEnum.ONGOING
         return self._projects_db.modify_plan(pid, status=status)
+
+    @on_message("OpenEditProjectDlg")
+    def on_open_edit_project_dialog(self, **kwargs: object):
+        x, y = cast(tuple[int, int], kwargs['mousepos'])
+        edit_project_dialog = EditProjectDialog(self, self._editdlg_cfg, self)
+        edit_project_dialog.do_show(self, (x, y), **kwargs)
+
+        return True
 
     @override
     def destroy(self, **kwargs: object):
