@@ -478,6 +478,14 @@ class HourDetailPage(tkPageCtrl):
             self._delete_childctrl(idx)
         self._children.clear()
 
+        progress_canvas = cast(CanvasCtrl, self.get_control("cvsDetailEveryDayHour"))
+        progress_canvas_ctrl = progress_canvas.control
+        progress_canvas_ctrl.delete("all")
+
+        frm_subitems = cast(FrameCtrl, self.get_control("frmSubItmes"))
+        frm_subitems_ctrl = frm_subitems.control
+        _ = frm_subitems_ctrl.config(width=1, height=1)
+
     def _confirm(self, **kwargs: object):
         po(f"_hour_detail_confirm: {kwargs}")
         owner = self.owner
@@ -490,6 +498,14 @@ class HourDetailPage(tkPageCtrl):
                     name=name, fid=self._hid, iid=iid, reminders=reminders)
             self._delete_childctrl(idx)
         self._children.clear()
+
+        progress_canvas = cast(CanvasCtrl, self.get_control("cvsDetailEveryDayHour"))
+        progress_canvas_ctrl = progress_canvas.control
+        progress_canvas_ctrl.delete("all")
+
+        frm_subitems = cast(FrameCtrl, self.get_control("frmSubItmes"))
+        frm_subitems_ctrl = frm_subitems.control
+        _ = frm_subitems_ctrl.config(width=1, height=1)
 
     def show_recordhourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
             **kwargs: object):
