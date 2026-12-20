@@ -91,12 +91,12 @@ class ProjectItemCtrl:
         self._more_btn.pack(side="top", padx=2, pady=0)
 
         # Edit-mode delete button
-        self._delete_btn: tk.Button = tk.Button(
-            self._btn_container, text="x", font=FONT_CONFIG["small"], bg=COLORS["background"],
-            fg=COLORS["danger"], borderwidth=0, width=4)
-        _ = self._delete_btn.configure(command=self._on_delete_todo)
-        # self._delete_btn.pack_forget()
-        self._delete_btn.pack(side="bottom", padx=2, pady=0)
+        # self._delete_btn: tk.Button = tk.Button(
+        #     self._btn_container, text="x", font=FONT_CONFIG["small"], bg=COLORS["background"],
+        #     fg=COLORS["danger"], borderwidth=0, width=4)
+        # _ = self._delete_btn.configure(command=self._on_delete_todo)
+        # # self._delete_btn.pack_forget()
+        # self._delete_btn.pack(side="bottom", padx=2, pady=0)
 
     def _create_divider(self) -> None:
         if self._show_divider:
@@ -169,11 +169,11 @@ class ProjectItemCtrl:
         # Notify to owner
         _ = self._owner.process_message("CompleteProject", pid=self._project["pid"], completed=self._completed)
 
-    def _on_delete_todo(self):
-        if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
-            return
+    # def _on_delete_todo(self):
+    #     if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
+    #         return
 
-        _ = self._owner.process_message("DeleteTodo", pid=self._project["pid"])
+    #     _ = self._owner.process_message("DeleteTodo", pid=self._project["pid"])
 
     def _on_open_detail(self, x: int, y: int) -> None:
         _ = self._owner.process_message("OpenEditProjectDlg", mousepos=[x,y], project=self._project)
