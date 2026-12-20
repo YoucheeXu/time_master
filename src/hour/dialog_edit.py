@@ -328,14 +328,14 @@ class EditHourDlg(tkDialogCtrl):
     def on_edit_schedule(self, **kwargs: object):
         kwargs.update(self._extral_msg)
         owner = self.owner
-        x, y = cast(tuple[int, int], kwargs["mousepos"])
+        x, y = cast(tuple[int, int], kwargs.pop("mousepos"))
         lbl_selschedule = cast(LabelCtrl, self.get_control("lblSelScheduleEditHour"))
         old_schedule_str = lbl_selschedule.get_text()
         schedule = self._schedule["data"]
         if old_schedule_str == "选择时间投入计划":
             schedule_str = "Workday 15m"
         new_schedule = cast(ReminderDataDict, owner.process_message("ShowSelScheduleDlg", owner=self,
-            pos=(x+20,y+20), schedule=schedule, **kwargs))
+            mousepos=(x+20,y+20), schedule=schedule, **kwargs))
         _, schedule_str = reminder2str(new_schedule)
         pv(schedule_str)
         pv(old_schedule_str)

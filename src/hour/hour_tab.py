@@ -377,7 +377,7 @@ class HourTab(WinBasic):
     @on_message("ShowSelScheduleDlg") # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
     def on_show_selschedule_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
         owner = cast(Container, kwargs.pop("owner"))
-        x, y = cast(tuple[int, int], kwargs["pos"])
+        x, y = cast(tuple[int, int], kwargs["mousepos"])
         return self.show_selscheduledlg(owner, x, y, **kwargs)
 
     @on_message("RecordHour")  # come from `RecordHourDlg`
