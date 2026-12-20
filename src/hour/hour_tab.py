@@ -162,18 +162,6 @@ class HourTab(WinBasic):
         """
         return self._images_dict[iid.grpidx].get(iid.eleidx, "CircleFlagsUsBetsyRoss.png")
 
-    def show_selclockdlg(self, owner: Container | None = None,
-            x: int = 0, y: int = 0, **kwargs: object):
-        """ _summary_
-        Args:
-            owner (type): _description_
-            x (type): _description_
-            y (type): _description_
-            kwargs (type): _description_
-        """
-        self._selclock_dlg.do_show(owner, (x, y), **kwargs)
-        return self._reminder
-
     def _selclockdlg_beforego(self, **kwargs: object):
         po(f"_selclockdlg_beforego: {kwargs}")
         reminder = cast(ReminderDataDict, kwargs['reminder'])
@@ -382,7 +370,9 @@ class HourTab(WinBasic):
     def on_show_selclock_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
         owner = cast(Container, kwargs.pop("owner"))
         x, y = cast(tuple[int, int], kwargs["mousepos"])
-        return self.show_selclockdlg(owner, x, y, **kwargs)
+        self._selclock_dlg.do_show(owner, (x, y), **kwargs)
+
+        return self._reminder
 
     @on_message("ShowSelScheduleDlg") # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
     def on_show_selschedule_dlg(self, **kwargs: object): # come from `EditHourDlg` or <-`HourDetailDlg`<-`EditHourDlg`
