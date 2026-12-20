@@ -174,7 +174,10 @@ class ProjectTab(WinBasic):
             "fid": plan_data['fid'],
             "status": plan_data["status"],
             "eid": eid,
-            "reminder": reminder
+            "reminder": reminder,
+            "reminder_str": "",
+            "is_expired": False,
+            "next_reminder": None
         }
         return project_data
 
@@ -204,7 +207,7 @@ class ProjectTab(WinBasic):
         }
         return father_project
 
-    @on_message("GetChildren")
+    @on_message("GetChildrenProject")
     def on_get_children(self, **kwargs: object):
         pid = cast(int, kwargs["pid"])
         child_projects_data: dict[int, ProjectData] = {}

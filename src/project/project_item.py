@@ -9,21 +9,21 @@ from src.project.project_type import (
     COLORS,
     FONT_CONFIG,
     SWIPE_CONFIG,
-    ProjectItem,
+    Project,
 )
 from src.roundcheckbutton import RoundCheckbutton
 
 
 class ProjectItemCtrl:
     def __init__(
-        self, parent: tk.Frame, project_item: ProjectItem, owner: Container, *,
+        self, parent: tk.Frame, project: Project, owner: Container, *,
             width: int, completed: bool = False, show_divider: bool = True) -> None:
         self._parent: tk.Frame = parent
         self._owner: Container = owner
         self._completed: bool = completed
         self._show_divider: bool = show_divider
 
-        self._project_item: ProjectItem = project_item
+        self._project: Project = project
 
         self._reminder_str: str = ""
         self._expired: bool = False
@@ -44,18 +44,18 @@ class ProjectItemCtrl:
         self._create_divider()
         self._bind_events()
 
-        self._expired = self._project_item["is_expired"]
-        self._reminder_str = self._project_item["reminder_str"]
+        self._expired = self._project["data"]["is_expired"]
+        self._reminder_str = self._project["data"]["reminder_str"]
         self._update_display(self._reminder_str, self._expired, self._completed)
 
     @property
-    def project_item(self):
-        return self._project_item
+    def project(self):
+        return self._project
 
-    @project_item.setter
-    def project_item(self, val: ProjectItem):
-        self._project_item = val
-        pv(self._project_item)
+    @project.setter
+    def project(self, val: Project):
+        self._project = val
+        pv(self._project)
 
     def pack(self, **kwargs: Any):
         self._wrapper.pack(**kwargs)
@@ -110,7 +110,7 @@ class ProjectItemCtrl:
         _ = self._text_container.bind("<Button-1>", self._on_text_click)
 
     def _on_text_click(self, _0: tk.Event):
-        _ = self._owner.process_message("LookDetail", pid=self._project_item["pid"])
+        _ = self._owner.process_message("LookDetail", pid=self._project["pid"])
 
     def _update_display(self, reminder_str: str, is_expired: bool = False, is_completed: bool = False):
         self._checkbox.select(is_completed)
@@ -130,7 +130,7 @@ class ProjectItemCtrl:
 
         # title
         name_label: tk.Label = tk.Label(
-            text_frame, text=self._project_item["name"],
+            text_frame, text=self._project["data"]["name"],
             font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike),
             bg=COLORS["background"], fg=text_color, anchor="w", wraplength=280, justify="left"
         )
@@ -138,11 +138,11 @@ class ProjectItemCtrl:
 
         # Note text
         note_label: tk.Label = tk.Label(
-            text_frame, text=self._project_item["note"],
+            text_frame, text=self._project["data"]["note"],
             font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
             bg=COLORS["background"], fg=COLORS["secondary_text"], anchor="w", wraplength=280, justify="left"
         )
-        if self._project_item.get("note", "").strip():
+        if self._project.get("note", "").strip():
             note_label.pack(side="top", fill="x", anchor="w", pady=(0, 1))
         else:
             note_label.pack_forget()
@@ -167,13 +167,13 @@ class ProjectItemCtrl:
         self._update_display(self._reminder_str, self._expired, self._completed)
 
         # Notify to owner
-        _ = self._owner.process_message("CompleteProject", pid=self._project_item["pid"], completed=self._completed)
+        _ = self._owner.process_message("CompleteProject", pid=self._project["pid"], completed=self._completed)
 
     def _on_delete_todo(self):
         if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
             return
 
-        _ = self._owner.process_message("DeleteTodo", pid=self._project_item["pid"])
+        _ = self._owner.process_message("DeleteTodo", pid=self._project["pid"])
 
     def _on_open_detail(self, x: int, y: int) -> None:
         _ = self._owner.process_message("OpenEditTodoDlg", mousepos=[x,y], todo=self._project_item)

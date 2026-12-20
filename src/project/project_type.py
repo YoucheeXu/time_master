@@ -46,11 +46,6 @@ REPEAT_OPTIONS: list[str] = [
 ]
 
 
-class ReminderInfo(TypedDict):
-    clock_time: datetime.time
-    completed: bool
-
-
 class ProjectData(TypedDict):
     name: str
     note: str
@@ -59,6 +54,9 @@ class ProjectData(TypedDict):
     status: StatusEnum
     eid: int
     reminder: ReminderDataDict | None
+    reminder_str: str
+    next_reminder: datetime.datetime | None
+    is_expired: bool
 
 
 def default_project_data() -> ProjectData:
@@ -75,18 +73,13 @@ def default_project_data() -> ProjectData:
         "fid": -1,
         "status": StatusEnum.ONGOING,
         "eid": -1,
-        "reminder": None
+        "reminder": None,
+        "reminder_str": "",
+        "next_reminder": None,
+        "is_expired": False,
     }
 
 
 class Project(TypedDict):
     pid: int
     data: ProjectData
-
-
-class ProjectItem(TypedDict):
-    pid: int
-    name: str
-    note: str
-    reminder_str: str
-    is_expired: bool

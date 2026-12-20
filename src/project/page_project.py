@@ -13,13 +13,12 @@ from src.database.time_database_type import (
     time2str,
 )
 from src.pagectrl import PageCtrl
-from src.project.project_item_ctrl import ProjectItemCtrl
+from src.project.project_item import ProjectItemCtrl
 from src.project.project_type import (
     COLORS,
     FONT_CONFIG,
     Project,
     ProjectData,
-    ProjectItem,
     default_project_data,
 )
 
@@ -82,12 +81,6 @@ class ProjectPage(PageCtrl):
 
         self._show_finished: bool = False
 
-    def _is_reminder_expired(self, eid: int) -> bool:
-        assert self._owner is not None
-        next_reminder_dtime = cast(datetime, self._owner.process_message("GetNextReminderDtime", eid=eid))
-
-        return next_reminder_dtime < datetime.now()
-
     def _get_reminder_str(self, reminder_data: ReminderDataDict | None):
         if reminder_data:
             reminder_time = reminder_data["clk_time"]
@@ -98,13 +91,16 @@ class ProjectPage(PageCtrl):
             reminder_str = "No reminder"
         return reminder_str
 
-    def _projectdata2projectitem(self, pid: int, project_data: ProjectData):
-        project: ProjectItem = {
+    def _projectdata2project(self, pid: int, project_data: ProjectData):
+        assert self._owner is not None
+        project_data["reminder_str"] = self._get_reminder_str(project_data["reminder"])
+        project_data["next_reminder"] = cast(datetime | None,
+            self._owner.process_message("GetNextReminderDtime", eid=project_data["eid"]))
+        project_data["is_expired"] = project_data["next_reminder"] < datetime.now() if project_data["next_reminder"] else False
+
+        project: Project = {
             "pid": pid,
-            "name": project_data["name"],
-            "note": project_data["note"],
-            "reminder_str": self._get_reminder_str(project_data["reminder"]),
-            "is_expired": False if not project_data["reminder"] else self._is_reminder_expired(project_data["eid"])
+            "data": project_data
         }
         return project
 
@@ -126,12 +122,12 @@ class ProjectPage(PageCtrl):
         self._ongoing_projects_frame.update_idletasks()
 
         for pid, project_data in self._ongoing_projects_data.items():
-            project_item = self._projectdata2projectitem(pid, project_data)
+            project = self._projectdata2project(pid, project_data)
             show_divider = False
-            project_item_ctrl = ProjectItemCtrl(self._ongoing_projects_frame,
-                project_item, self, width=self._width-10, show_divider=show_divider)
-            self._ongoing_project_items[pid] = project_item_ctrl
-            project_item_ctrl.pack(fill="x", pady=0)
+            project_item = ProjectItemCtrl(self._ongoing_projects_frame,
+                project, self, width=self._width-10, show_divider=show_divider)
+            self._ongoing_project_items[pid] = project_item
+            project_item.pack(fill="x", pady=0)
 
         # completed_container_frame: tk.Frame = tk.Frame(self._projects_container, bg=COLORS["background"], width=380)
         # completed_container_frame.pack(fill="x", padx=5, pady=5)
@@ -153,11 +149,11 @@ class ProjectPage(PageCtrl):
         self._completed_projects_frame.update_idletasks()
 
         for pid, project_data in self._completed_projects_data.items():
-            completed_project_item = self._projectdata2projectitem(pid, project_data)
-            completed_project_item_ctrl = ProjectItemCtrl(self._completed_projects_frame,
-                    completed_project_item, self, width=350, completed=True, show_divider=False)
-            self._completed_project_items[pid] = completed_project_item_ctrl
-            completed_project_item_ctrl.pack(fill="x", padx=(0,0), pady=0)
+            completed_project = self._projectdata2project(pid, project_data)
+            completed_project_item = ProjectItemCtrl(self._completed_projects_frame,
+                    completed_project, self, width=350, completed=True, show_divider=False)
+            self._completed_project_items[pid] = completed_project_item
+            completed_project_item.pack(fill="x", padx=(0,0), pady=0)
             self._completed_projects_frame.pack_forget()
 
         # Update scroll region
@@ -198,7 +194,10 @@ class ProjectPage(PageCtrl):
             "fid": self._pid,
             "status": StatusEnum.ONGOING,
             "eid": -1,
-            "reminder": None
+            "reminder": None,
+            "reminder_str": "",
+            "is_expired": False,
+            "next_reminder": None
         }
 
         assert self._owner is not None
@@ -252,7 +251,7 @@ class ProjectPage(PageCtrl):
         self._ongoing_projects_data.clear()
         self._completed_projects_data.clear()
         if child_projects_data := cast(dict[int, ProjectData] | None,
-            self._owner.process_message("GetChildren", pid=self._pid)):
+            self._owner.process_message("GetChildrenProject", pid=self._pid)):
             for pid, projectdata in child_projects_data.items():
                 status = projectdata["status"]
                 if status == StatusEnum.COMPLETED:
