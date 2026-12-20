@@ -262,8 +262,8 @@ class TodoItem:
         self.cancel_edit()
 
         reminder_idx = self._todo["reminder_idx"]
-        tududata = self._todo["data"]
-        tududata["reminder_infos"][reminder_idx]["completed"] = True
+        tudu_data = self._todo["data"]
+        tudu_data["reminder_infos"][reminder_idx]["completed"] = True
 
         self._update_text_display(self._reminder_str, self._expired, True)
 

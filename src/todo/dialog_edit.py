@@ -25,32 +25,32 @@ class EditTodoDialog(tkDialogCtrl):
     Attributes:
         _variable_ (_type_): _description_
     """
-    def __init__(self, parent: Widget, dlg_cfg: et.Element, app: WinBasic):
+    def __init__(self, parent: Widget, dlg_cfg: et.Element, owner: WinBasic):
         """_summary_
 
         Args:
-            app (tkWin): _description_
+            owner (tkWin): _description_
             dlg_cfg (et.Element): _description_
         """
         self._todo: Todo | None = None
         self._todo_old: Todo | None = None
-        super().__init__(parent, dlg_cfg, app)
+        super().__init__(parent, dlg_cfg, owner)
 
-        self._repeatcycledlg_cfg: et.Element = app.read_customctrlcfg("resources\\RepeatCycleDlg.xml")
+        self._repeatcycledlg_cfg: et.Element = owner.read_customctrlcfg("resources\\RepeatCycleDlg.xml")
 
     @override
     def _beforego(self, **kwargs: object):
         self._todo = cast(Todo, kwargs["todo"])
         self._todo_old = deepcopy(self._todo)
 
-        tududata = self._todo["data"]
+        tudu_data = self._todo["data"]
         entry_name = cast(EntryCtrl, self.get_control("txtNameEditTodo"))
-        entry_name.set_text(tududata["name"])
+        entry_name.set_text(tudu_data["name"])
         entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
-        entry_note.set_text(tududata["note"])
+        entry_note.set_text(tudu_data["note"])
 
-        if tududata["reminder_id"] > 0:
-            reminder_info = tududata["reminder_infos"][self._todo["reminder_idx"]]
+        if tudu_data["reminder_id"] > 0:
+            reminder_info = tudu_data["reminder_infos"][self._todo["reminder_idx"]]
 
             reminder_date = self._todo["day"]
             lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
@@ -78,11 +78,11 @@ class EditTodoDialog(tkDialogCtrl):
         assert self._todo is not None
         assert self._todo_old is not None
 
-        tududata = self._todo["data"]
+        tudu_data = self._todo["data"]
         entry_name = cast(EntryCtrl, self.get_control("txtNameEditTodo"))
-        tududata["name"] = entry_name.get_text()
+        tudu_data["name"] = entry_name.get_text()
         entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
-        tududata["note"] = entry_note.get_text()
+        tudu_data["note"] = entry_note.get_text()
 
         # date: datetime.date | None = None
         # lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
@@ -115,8 +115,8 @@ class EditTodoDialog(tkDialogCtrl):
         # TODO: compare self._todo_dict with self._todo_old
 
 
-        if tududata["reminder"]["every"] !=0 and tududata["reminder_id"] == 0:
-            tududata["reminder_id"] = uuid.uuid4().int
+        if tudu_data["reminder"]["every"] !=0 and tudu_data["reminder_id"] == 0:
+            tudu_data["reminder_id"] = uuid.uuid4().int
 
         assert self._owner is not None
         _ = self._owner.process_message("ModifyTodo", todo=self._todo)

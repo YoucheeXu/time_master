@@ -75,7 +75,7 @@ class TodoTab(WinBasic):
         frm_today = self._app.get_control("frmTodayTodo")
         frm_today.watch_event("<Button-1>")
 
-        self._editdlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditTodoDlg.xml")
+        self._edit_todo_dlg_cfg: et.Element = self._app.read_customctrlcfg("resources\\EditTodoDlg.xml")
 
     def _open(self, db_path: str):
         """ _summary_
@@ -103,11 +103,11 @@ class TodoTab(WinBasic):
             eids = list(plandata["reminders"].keys())
             if len(eids) > 0:
                 eid = eids[0]
-                reminderdata = plandata["reminders"][eid]
-                if clock_time := reminderdata["clk_time"]:
-                    self._schedule.add_event(eid, plandata["name"], clock_time, reminderdata["every"],
-                        reminderdata["unit"], reminderdata["custom"],
-                        reminderdata["cycbgn_dtime"], reminderdata["cycend_dtime"],
+                reminder_data = plandata["reminders"][eid]
+                if clock_time := reminder_data["clk_time"]:
+                    self._schedule.add_event(eid, plandata["name"], clock_time, reminder_data["every"],
+                        reminder_data["unit"], reminder_data["custom"],
+                        reminder_data["cycbgn_dtime"], reminder_data["cycend_dtime"],
                         ActTyp.DRIPPING_WATER)
                 tudu: TodoData = {
                     "name": plandata["name"],
@@ -116,7 +116,7 @@ class TodoTab(WinBasic):
                     "fid": plandata["fid"],
                     "status": plandata["status"],
                     "reminder_id": eid,
-                    "reminder": reminderdata,
+                    "reminder": reminder_data,
                     "reminder_infos": []
                 }
                 self._todos[tid] = tudu
@@ -141,19 +141,19 @@ class TodoTab(WinBasic):
                     tudus[tid] = todo
                     agendas = day_agenda[eid]
                     for agenda in agendas:
-                        reminderinfo: ReminderInfo = {
+                        reminder_info: ReminderInfo = {
                             "clock_time": agenda.clock,
                             "completed": False
                         }
-                        tudus[tid]["reminder_infos"].append(reminderinfo)
+                        tudus[tid]["reminder_infos"].append(reminder_info)
 
         return tudus
 
     def open_todo_detail_dlg(self, x: int, y: int, **kwargs: object) -> None:
         # dlg_id = "dlgEditTodo"
         # dlg_cfg = self._app.get_customctrlcfg(dlg_id)
-        editodo_dlg = EditTodoDialog(self, self._editdlg_cfg, self)
-        editodo_dlg.do_show(self, (x, y), **kwargs)
+        edit_todo_dlg = EditTodoDialog(self, self._edit_todo_dlg_cfg, self)
+        edit_todo_dlg.do_show(self, (x, y), **kwargs)
 
     def _show_page(self, page_name: str, **kwargs: object):
         for name, page in self._pages.items():
@@ -182,19 +182,19 @@ class TodoTab(WinBasic):
         tudus: TodosDict = {}
         now = datetime.datetime.now()
         day = now.date()
-        for tid, tododata in self._todos.items():
-            eid = tododata["reminder_id"]
+        for tid, todo_data in self._todos.items():
+            eid = todo_data["reminder_id"]
             if eid == 0:
-                cycbgn_dtime = tododata["reminder"]["cycbgn_dtime"]
-                cycend_dtime = tododata["reminder"]["cycend_dtime"]
+                cycbgn_dtime = todo_data["reminder"]["cycbgn_dtime"]
+                cycend_dtime = todo_data["reminder"]["cycend_dtime"]
                 assert cycbgn_dtime is not None
-                if tododata["status"] == StatusEnum.ONGOING and cycbgn_dtime <= now:
+                if todo_data["status"] == StatusEnum.ONGOING and cycbgn_dtime <= now:
                     if cycend_dtime is None or cycend_dtime >= now:
-                        tudus[tid] = tododata
+                        tudus[tid] = todo_data
             else:
                 day_agenda = self._schedule.agendas_on_date(day)
                 if eid in day_agenda:
-                    tudus[tid] = tododata
+                    tudus[tid] = todo_data
                     agendas = day_agenda[eid]
                     for agenda in agendas:
                         reminderinfo: ReminderInfo = {
@@ -217,10 +217,10 @@ class TodoTab(WinBasic):
 
     @on_message("NewTodo")
     def on_new_todo(self, **kwargs: object):
-        plandata = cast(PlanDataDict, kwargs["plandata"])
-        reminderdata: ReminderDataDict = cast(ReminderDataDict, kwargs["reminderdata"])
-        tid = self._todos_db.add_plan(**plandata)
-        _ = self._todos_db.add_reminder(tid, 0, **reminderdata)
+        plan_data = cast(PlanDataDict, kwargs["plandata"])
+        reminder_data: ReminderDataDict = cast(ReminderDataDict, kwargs["reminderdata"])
+        tid = self._todos_db.add_plan(**plan_data)
+        _ = self._todos_db.add_reminder(tid, 0, **reminder_data)
         tudu = cast(TodoData, kwargs['tododata'])
         self._todos[tid] = tudu
 
@@ -230,7 +230,7 @@ class TodoTab(WinBasic):
     def on_modify_todo(self, **kwargs: object):
         tudu = cast(Todo, kwargs["todo"])
 
-        tududata = tudu["data"]
+        tudu_data = tudu["data"]
         # plandata: PlanDataDict = {
         #     "name": tududata["name"],
         #     "note": tududata["note"],
@@ -246,24 +246,24 @@ class TodoTab(WinBasic):
 
         tid = tudu["tid"]
         # _ = self._todos_db.modify_plan(tid, **plandata)
-        if eid := tududata["reminder_id"]:
-            reminderdata = tududata["reminder"]
+        if eid := tudu_data["reminder_id"]:
+            reminder_data = tudu_data["reminder"]
             if self._todos[tid]["reminder_id"]:
                 _ = self._todos_db.del_reminder(tid, 0)
-                _ = self._todos_db.add_reminder(tid, eid, **reminderdata)
+                _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
             else:
-                _ = self._todos_db.modify_reminder(tid, eid, **reminderdata)
-            clock_time = reminderdata["clk_time"]
+                _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
+            clock_time = reminder_data["clk_time"]
             assert clock_time is not None
-            cycbgn_dtime = reminderdata["cycbgn_dtime"]
+            cycbgn_dtime = reminder_data["cycbgn_dtime"]
             assert cycbgn_dtime is not None
             if eid in self._schedule.events:
-                _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tududata["name"], 
-                    reminderdata["every"], reminderdata["unit"], reminderdata["custom"], reminderdata["cycend_dtime"])
+                _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tudu_data["name"], 
+                    reminder_data["every"], reminder_data["unit"], reminder_data["custom"], reminder_data["cycend_dtime"])
             else:
-                self._schedule.add_event(eid, tududata["name"], clock_time, reminderdata["every"],
-                reminderdata["unit"], reminderdata["custom"],
-                cycbgn_dtime, reminderdata["cycend_dtime"],
+                self._schedule.add_event(eid, tudu_data["name"], clock_time, reminder_data["every"],
+                reminder_data["unit"], reminder_data["custom"],
+                cycbgn_dtime, reminder_data["cycend_dtime"],
                 ActTyp.DRIPPING_WATER)
 
         self._todos[tid] = tudu["data"]

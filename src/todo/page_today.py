@@ -120,17 +120,17 @@ class TodayTodoPage(BaseTodoPage):
         sorted_todos = self._todos_data
 
         today =  datetime.date.today()
-        for tid, tododata in sorted_todos.items():
+        for tid, todo_data in sorted_todos.items():
             group_key = "no_reminder"
-            if tododata["reminder_id"] !=0:
-                for reminder_info in tododata["reminder_infos"]:
+            if todo_data["reminder_id"] !=0:
+                for reminder_info in todo_data["reminder_infos"]:
                     if not reminder_info["completed"]:
                         group_key = self.get_todo_time_group(reminder_info["clock_time"])
                         break
-            reminder_idx = self._find_next_reminder(tododata)
+            reminder_idx = self._find_next_reminder(todo_data)
             tudu: Todo = {
                 "tid": tid,
-                "data": tododata,
+                "data": todo_data,
                 "day": today,
                 "reminder_idx": reminder_idx
             }
@@ -225,12 +225,12 @@ class TodayTodoPage(BaseTodoPage):
             return
 
         # Create new todo
-        plandata = default_plan_data()
-        plandata['name'] = text
+        plan_data = default_plan_data()
+        plan_data['name'] = text
         # eid = uuid.uuid4().int
         eid = 0
         now = datetime.datetime.now()
-        reminderdata: ReminderDataDict = {
+        reminder_data: ReminderDataDict = {
             "clk_time": None,
             "bgn_time": None,  # Default
             "duration": 0,
@@ -240,21 +240,21 @@ class TodayTodoPage(BaseTodoPage):
             "cycbgn_dtime": now,  # Default
             "cycend_dtime": None   # Default
         }
-        plandata["reminders"][eid] = reminderdata
+        plan_data["reminders"][eid] = reminder_data
 
         new_todo: TodoData = {
-            "name": plandata['name'],
-            "note": plandata['note'],
-            "tags": plandata['tags'],
-            "fid": plandata['fid'],
-            "status": plandata["status"],
+            "name": plan_data['name'],
+            "note": plan_data['note'],
+            "tags": plan_data['tags'],
+            "fid": plan_data['fid'],
+            "status": plan_data["status"],
             "reminder_id": 0,
-            "reminder": reminderdata,
+            "reminder": reminder_data,
             "reminder_infos": []
         }
 
         assert self._owner is not None
-        tid = cast(int, self._owner.process_message("NewTodo", tododata=new_todo, plandata=plandata, reminderdata=reminderdata))
+        tid = cast(int, self._owner.process_message("NewTodo", tododata=new_todo, plandata=plan_data, reminderdata=reminder_data))
 
         self._todos_data[tid] = new_todo
 
@@ -446,7 +446,7 @@ class TodayTodoPage(BaseTodoPage):
         tododata = tudu["data"]
         now = datetime.datetime.now()
         reminder_idx = tudu["reminder_idx"]
-        reminder_info = tododata["reminder_infos"][reminder_idx]
+        reminder_info = todo_data["reminder_infos"][reminder_idx]
 
         # Mark complete
         tid = tudu["tid"]
@@ -462,7 +462,7 @@ class TodayTodoPage(BaseTodoPage):
         # Next reminder
         reminder_idx = -1
         now = datetime.datetime.now()
-        reminder_infos = tododata["reminder_infos"]
+        reminder_infos = todo_data["reminder_infos"]
         for idx in range(tudu["reminder_idx"] + 1, len(reminder_infos)):
             if not reminder_infos[idx]["completed"]:
                 clock_time = reminder_infos[idx]["clock_time"]
