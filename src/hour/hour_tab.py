@@ -565,7 +565,7 @@ class HourTab(WinBasic):
 
         return self._get_image_path(iid)
 
-    @on_message("getImagesDict")   # come from `EditHourDlg`
+    @on_message("GetImagesDict")   # come from `EditHourDlg`
     def on_get_images_dict(self, **_: object):
         return self._images_dict
 

@@ -175,7 +175,7 @@ class EditHourDlg(tkDialogCtrl):
             self._old_iid = icon
             grp, idx = tuple(icon)
 
-        images_dict = cast(dict[int, dict[int, str]], owner.process_message("getImagesDict"))
+        images_dict = cast(dict[int, dict[int, str]], owner.process_message("GetImagesDict"))
         list_itemimage = cast(PicsListviewCtrl, self.get_control("lstImageEditHour"))
         list_itemimage.add_imagegroup("一般", list(images_dict[0].values()))
         list_itemimage.add_imagegroup("课程", list(images_dict[1].values()))
