@@ -507,7 +507,7 @@ class HourTab(WinBasic):
 
         return True
 
-    @on_message("deleteItem")
+    @on_message("DeleteItem")
     def on_del_item(self, **kwargs: object):  # come from <-`HourDetailDlg`<-`EditHourDlg`
         hid = cast(int, kwargs["hid"])
         detail = self._hours_db.get_plandata(hid)

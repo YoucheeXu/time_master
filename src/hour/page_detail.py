@@ -708,10 +708,10 @@ class HourDetailPage(tkPageCtrl):
         self._plot_weekview(self._hid, self._detail, self._firstday)
         return True
 
-    @on_message("deleteItem")  # come from `EditHourDlg`
+    @on_message("DeleteItem")  # come from `EditHourDlg`
     def on_del_hour(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
-        _ = self.owner.process_message("deleteItem", hid=hid)
+        _ = self.owner.process_message("DeleteItem", hid=hid)
         self.destroy()
 
         return True

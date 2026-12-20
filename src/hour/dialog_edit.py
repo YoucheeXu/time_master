@@ -368,9 +368,8 @@ class EditHourDlg(tkDialogCtrl):
 
     @on_message("btnDelItemEditHour")
     def on_del_hour(self, **_: object):
-        iid = cast(int, self.owner.process_message("getId"))
         self.destroy()
-        return self.owner.process_message("deleteItem", hid=iid)
+        return self.owner.process_message("DeleteItem", hid=self._hid)
 
     @on_message("DelClock")
     def on_del_clock(self, **kwargs: object):
