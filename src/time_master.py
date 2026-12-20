@@ -133,4 +133,6 @@ class TimeMasterApp(Container):
         """ _summary_
         """
         self._tab_hour.destroy(**kwargs)
+        self._tab_todo.destroy(**kwargs)
+        self._tab_project.destroy(**kwargs)
         print("App exit!")
