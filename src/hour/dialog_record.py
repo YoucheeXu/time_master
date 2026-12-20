@@ -10,7 +10,7 @@ from pygui_simple.tkwin.scrollpickerctrl import (
 from pygui_simple.tkwin.tkcontrols import (
     LabelCtrl,
 )
-from pygui_simple.winbasic import Container, Widget, WinBasic, on_message
+from pygui_simple.winbasic import Widget, WinBasic, on_message
 
 from src.database.time_database_type import (
     PlanDataDict,
@@ -146,7 +146,7 @@ class RecordHourDlg(DialogCtrl):
     def _confirm(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
         detail = cast(PlanDataDict, kwargs["detail"])
-        owner = cast(Container, self.owner)
+        owner = self.owner
 
         lbl_day = cast(LabelCtrl, self.get_control("lblSelDayRecordHour"))
         day = lbl_day.get_text()

@@ -11,7 +11,7 @@ from pygui_simple.tkwin.tkcontrols import (
     PicsListviewCtrl,
     SlideSwitchCtrl,
 )
-from pygui_simple.winbasic import Container, WinBasic, on_message
+from pygui_simple.winbasic import WinBasic, on_message
 from pyutilities_simple.logit import pe, po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 from src.database.time_database import TimeDatabase
@@ -110,7 +110,7 @@ class EditHourDlg(tkDialogCtrl):
         self._old_fid = fid
         hid = cast(int, kwargs["hid"])
         self._hid = hid
-        owner = cast(Container, self.owner)
+        owner = self.owner
 
         if fid != -1:
             lbl_father = cast(LabelCtrl, self.get_control("lblSelFatherEditHour"))
@@ -183,7 +183,7 @@ class EditHourDlg(tkDialogCtrl):
     @override
     def _confirm(self, **kwargs: object):
         po(f"_edithourdlg_confirm: {kwargs}")
-        owner = cast(Container, self.owner)
+        owner = self.owner
         fid = cast(int, kwargs["fid"])
         hid = cast(int, kwargs["hid"])
 
@@ -333,7 +333,7 @@ class EditHourDlg(tkDialogCtrl):
     @on_message("lblSelScheduleEditHour")
     def on_edit_schedule(self, **kwargs: object):
         kwargs.update(self._extral_msg)
-        owner = cast(Container, self.owner)
+        owner = self.owner
         x, y = cast(tuple[int, int], kwargs["mousepos"])
         lbl_selschedule = cast(LabelCtrl, self.get_control("lblSelScheduleEditHour"))
         old_schedule_str = lbl_selschedule.get_text()
@@ -357,18 +357,18 @@ class EditHourDlg(tkDialogCtrl):
             else:
                 self._schedule["data"] = default_reminder_data()
                 self._schedule["status"] = ReminderStatusEnum.DELETE
+
         return True
 
     @on_message("btnDelItemEditHour")
     def on_del_hour(self, **_: object):
-        owner = cast(Container, self.owner)
-        iid = cast(int, owner.process_message("getId"))
+        iid = cast(int, self.owner.process_message("getId"))
         self.destroy()
-        return owner.process_message("deleteItem", hid=iid)
+        return self.owner.process_message("deleteItem", hid=iid)
 
     @override
     def process_message(self, idmsg: str, **kwargs: object):
-        owner = cast(Container, self.owner)
+        owner = self.owner
         if idmsg.startswith("btnDelClock"):
             cid = int(idmsg[11:12])
             self._del_clock(cid)

@@ -109,9 +109,8 @@ class HourDetailPage(tkPageCtrl):
         records = cast(dict[int, RecordDataDict],
             self._owner.process_message("GetRecords", hid=hid, start_date=day))
         total_minutes = 0
-        if records:
-            for record in records.values():
-                total_minutes += record['duration']
+        for record in records.values():
+            total_minutes += record['duration']
         return total_minutes
 
     def _plot_weekview(self, hid: int, detail: PlanDataDict,
@@ -125,7 +124,7 @@ class HourDetailPage(tkPageCtrl):
         icon_path_list: list[str] = []
 
         children = cast(dict[int, Plan], self._owner.process_message("GetChildren", hid=self._hid))
-        children = children if children else {}
+
         week_day = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
         target_ydata: list[float] = [0] * 7
@@ -353,9 +352,8 @@ class HourDetailPage(tkPageCtrl):
         records = cast(dict[int, RecordDataDict],
             self._owner.process_message("GetRecords", hid=hid, start_date=seven_days_ago, end_date=today))
         total_minutes = 0
-        if records:
-            for record in records.values():
-                total_minutes += record["duration"]
+        for record in records.values():
+            total_minutes += record["duration"]
         return total_minutes / 60.0
 
     # TODO:
@@ -402,15 +400,15 @@ class HourDetailPage(tkPageCtrl):
         today = datetime.datetime.now().date()
         total_days = 0
         strt_date = today
+
         records = cast(dict[int, RecordDataDict],
             self._owner.process_message("GetRecords", hid=self._hid, start_date=firstday, end_date=today))
-        if records:
-            for record in records.values():
-                bgn_dtime = cast(datetime.datetime, record['bgn_dtime'])
-                if bgn_dtime.date() != firstday.date():
-                    total_days += 1
-                strt_date = min(strt_date, bgn_dtime.date())
-                end_date = max(end_date, bgn_dtime.date())
+        for record in records.values():
+            bgn_dtime = cast(datetime.datetime, record['bgn_dtime'])
+            if bgn_dtime.date() != firstday.date():
+                total_days += 1
+            strt_date = min(strt_date, bgn_dtime.date())
+            end_date = max(end_date, bgn_dtime.date())
 
         lbl_item = cast(LabelCtrl, self.get_control("lblInfoHourDetail"))
         lbl_item.set_text(f"{self._detail["name"]}\n从{strt_date}开始")
@@ -482,7 +480,7 @@ class HourDetailPage(tkPageCtrl):
 
     def _confirm(self, **kwargs: object):
         po(f"_hour_detail_confirm: {kwargs}")
-        owner = cast(Container, self.owner)
+        owner = self.owner
         for idx, child in self._children.items():
             if idx > self._last_cid:
                 name =      child.name
@@ -582,7 +580,7 @@ class HourDetailPage(tkPageCtrl):
 
     @on_message("changeItemImage") # come from `EditHourDlg`
     def on_change_image_path(self, **kwargs: object):
-        owner = cast(Container, self.owner)
+        owner = self.owner
         hid = cast(int, kwargs["hid"])
         grp = cast(int, kwargs["group"])
         idx = cast(int, kwargs["index"])
@@ -590,6 +588,7 @@ class HourDetailPage(tkPageCtrl):
         image_button = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
         image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
         image_button.change_image(image_path)
+
         return owner.process_message("changeItemImage",
             hid=hid, group=grp, index=idx)
 
@@ -603,31 +602,31 @@ class HourDetailPage(tkPageCtrl):
 
     @on_message("NewSchedule") # come from `EditHourDlg`
     def on_new_schedule(self, **kwargs: object):
-        owner = cast(Container, self.owner)
         schedule = cast(ReminderDataDict, kwargs["schedule"])
         _, schedule_str = reminder2str(schedule) 
         lbl_selschedule = cast(LabelCtrl,
             self.get_control("lblSelScheduleItemDetail"))
         lbl_selschedule.set_text(schedule_str)
-        return owner.process_message("NewSchedule", **kwargs)
+
+        return self.owner.process_message("NewSchedule", **kwargs)
 
     @on_message("ModifySchedule")  # come from `EditHourDlg`
     def on_modify_schedule(self, **kwargs: object):
-        owner = cast(Container, self.owner)
         schedule = cast(ReminderDataDict, kwargs["schedule"])
         _, schedule_str = reminder2str(schedule) 
         lbl_selschedule = cast(LabelCtrl,
             self.get_control("lblSelScheduleItemDetail"))
         lbl_selschedule.set_text(schedule_str)
-        return owner.process_message("ModifySchedule", **kwargs)
+
+        return self.owner.process_message("ModifySchedule", **kwargs)
 
     @on_message("DelSchedule") # come from `EditHourDlg`
     def on_del_schedule(self, **kwargs: object):
-        owner = cast(Container, self.owner)
         lbl_selschedule = cast(LabelCtrl,
             self.get_control("lblSelScheduleItemDetail"))
         lbl_selschedule.set_text("")
-        return owner.process_message("DelSchedule", **kwargs)
+
+        return self.owner.process_message("DelSchedule", **kwargs)
 
     @on_message("btnAddChild")
     def on_add_child(self, **kwargs: object):
@@ -663,14 +662,14 @@ class HourDetailPage(tkPageCtrl):
 
     @on_message("ChangeSum")   # come from `RecordHourDlg`
     def on_change_sum(self, **kwargs: object):
-        owner = cast(Container, self.owner)
         hid = cast(int, kwargs["hid"])        
         sum_minutes= cast(float, kwargs["sum"])
         lbl_sum = cast(LabelCtrl, self.get_control("lblSumHourDetail"))
         lbl_sum.set_text(f"{float(sum_minutes)/60:.1f}\nhours")
         # self._update_hour(hid, "sum", sum_minutes)
         # _ = owner.process_message("updateHour", hid=hid, attrib="sum", val=sum_minutes)
-        _ = owner.process_message("ChangeSum", hid=hid, sum=sum_minutes)
+        _ = self.owner.process_message("ChangeSum", hid=hid, sum=sum_minutes)
+
         return True
 
     @on_message("btnPrevDayHour")
@@ -699,8 +698,8 @@ class HourDetailPage(tkPageCtrl):
 
     @on_message("deleteItem")  # come from `EditHourDlg`
     def on_del_hour(self, **kwargs: object):
-        owner = cast(Container, self.owner)
         hid = cast(int, kwargs["hid"])
-        _ = owner.process_message("deleteItem", hid=hid)
+        _ = self.owner.process_message("deleteItem", hid=hid)
         self.destroy()
+
         return True

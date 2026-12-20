@@ -60,7 +60,7 @@ class TodayTodoPage(BaseTodoPage):
 
         self._wrapper: tk.Frame # TODO
 
-        self._todos_container: tk.Frame = cast(tk.Frame, self._scrollable_frame.control)
+        self._todos_container: tk.Frame = self._scrollable_frame.control
 
         # setup_add_todo
         add_frame = tk.Frame(self._content_frame.control, bg=COLORS["background"], height=60)
@@ -271,8 +271,7 @@ class TodayTodoPage(BaseTodoPage):
         del self._todos_data[todo_id]
 
         # Save and refresh
-        assert self._owner is not None
-        _ = self._owner.process_message("DeleteTodo", tid=todo_id)
+        _ = self.owner.process_message("DeleteTodo", tid=todo_id)
         self.render_todo_list()
         # self.update_stats()
 
@@ -444,7 +443,6 @@ class TodayTodoPage(BaseTodoPage):
     @on_message("CompleteTodo")
     def on_complete_todo(self, **kwargs: object):
         tudu = cast(Todo, kwargs["todo"])
-        assert self._owner is not None
         tododata = tudu["data"]
         now = datetime.datetime.now()
         reminder_idx = tudu["reminder_idx"]
@@ -458,7 +456,7 @@ class TodayTodoPage(BaseTodoPage):
         clock_time = reminder_info["clock_time"]
         reminder_dtime = datetime.datetime.combine(tudu["day"], clock_time)
         duration = int(reminder_dtime.timestamp())
-        _ = self._owner.process_message("RecordTodo", id=tudu["tid"],
+        _ = self.owner.process_message("RecordTodo", id=tudu["tid"],
             strt_dtime=now, duration=duration)
 
         # Next reminder

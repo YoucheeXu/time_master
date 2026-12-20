@@ -15,10 +15,9 @@ class PageCtrl(WinBasic):
         self._main_frame: FrameCtrl = FrameCtrl(parent, width=width)
         self._ctrl: tk.Frame = self._main_frame.control
 
-        super().__init__(owner.path)
+        super().__init__(owner.path, "", owner)
 
         self._title: str = title
-        self._owner = owner  # pyright: ignore[reportUnannotatedClassAttribute]
         self._alive: bool = False
 
         # -------------------------- Grid Layout (Key to Fill Remaining Space) -------------------------
