@@ -262,18 +262,6 @@ class EditHourDlg(tkDialogCtrl):
     def _cancel(self, **kwargs: object):
         self.destroy(confirm=False, **kwargs)
 
-    def _get_hourdetail(self, db: TimeDatabase, hid: int):
-        """ _summary_
-
-        Args:
-            hid (int): _description_
-
-        Returns:
-            _type_: _description_
-        """
-        plandata = db.get_plandata(hid)
-        return plandata
-
     def _del_clock(self, cid: int):
         self._num_valid_reminders -= 1
 
