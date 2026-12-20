@@ -239,9 +239,10 @@ class EditHourDlg(tkDialogCtrl):
             lst_itemimage = cast(PicsListviewCtrl,
                 self.get_control("lstImageEditHour"))
             grp, idx = lst_itemimage.get_selected()
-            if IconTuple(grp, idx) != self._old_iid:
-                _ = owner.process_message("changeItemImage",
-                    hid=hid, group=grp, index=idx)
+            iid = IconTuple(grp, idx)
+            if iid != self._old_iid:
+                _ = owner.process_message("ChangeItemImage",
+                    hid=hid, iid=iid)
         else:   # New item
             lst_itemimage = cast(PicsListviewCtrl,
                 self.get_control("lstImageEditHour"))

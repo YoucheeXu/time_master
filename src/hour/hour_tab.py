@@ -419,12 +419,10 @@ class HourTab(WinBasic):
 
         return True
 
-    @on_message("changeItemImage") # come from <-`HourDetailDlg`<-`EditHourDlg`
+    @on_message("ChangeItemImage") # come from <-`HourDetailDlg`<-`EditHourDlg`
     def on_change_item_image(self, **kwargs: object): # come from <-`HourDetailDlg`<-`EditHourDlg`
         hid = cast(int, kwargs["hid"])
-        grp = cast(int, kwargs["group"])
-        idx = cast(int, kwargs["index"])
-        iid = IconTuple(grp, idx)
+        iid = cast(IconTuple, kwargs["iid"])
         image_path = self._get_image_path(iid)
         self._hour_items[hid].update_attrib("image", image_path)
         _ = self._hours_db.modify_plan(hid, iid=iid)

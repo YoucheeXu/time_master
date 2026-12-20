@@ -578,19 +578,15 @@ class HourDetailPage(tkPageCtrl):
 
         return True
 
-    @on_message("changeItemImage") # come from `EditHourDlg`
+    @on_message("ChangeItemImage") # come from `EditHourDlg`
     def on_change_image_path(self, **kwargs: object):
-        owner = self.owner
         hid = cast(int, kwargs["hid"])
-        grp = cast(int, kwargs["group"])
-        idx = cast(int, kwargs["index"])
-        iid = IconTuple(grp, idx)
+        iid = cast(IconTuple, kwargs["iid"])
         image_button = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
         image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
         image_button.change_image(image_path)
 
-        return owner.process_message("changeItemImage",
-            hid=hid, group=grp, index=idx)
+        return self.owner.process_message("ChangeItemImage", hid=hid, iid=iid)
 
     @on_message("SumClock") # come from `EditHourDlg`
     def on_sum_clock(self, **kwargs: object):
