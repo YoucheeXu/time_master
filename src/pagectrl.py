@@ -121,10 +121,6 @@ class PageCtrl(WinBasic):
 
         # self.debug_print(f"{prefix}, layout: {attr_dict['layout']}")
 
-    # def refresh_content(self):
-    #     canvas = self._scrollable_frame._canvas
-    #     _ = canvas.configure(scrollregion=canvas.bbox("all"))
-
     @on_message("global_click")
     def _on_global_click(self, **kwargs: object):  # pyright: ignore[reportUnusedParameter]
         return True
