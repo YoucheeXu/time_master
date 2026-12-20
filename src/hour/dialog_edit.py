@@ -1,3 +1,4 @@
+import tkinter as tk
 import xml.etree.ElementTree as et
 from typing import cast, override
 from uuid import uuid4
@@ -82,6 +83,8 @@ class EditHourDlg(tkDialogCtrl):
         self.assemble_control(btn_act, {"layout":"grid",
             "grid":"{'row':0,'column':0,'sticky':'w'}"}, ' '*2
         )
+        if eid:
+            btn_act.watch_event("<Button-1>", "DelClock", cid=cid)
 
         lblinfo_xml = self.create_xml("Label", {"id": id_lblinfo,
             "text": clock_str, "clickable": "true",
@@ -90,6 +93,8 @@ class EditHourDlg(tkDialogCtrl):
         self.assemble_control(lbl_info, {"layout":"grid",
             "grid":"{'row':0,'column':1,'sticky':'w'}"}, ' '*2
         )
+        if eid:
+            lbl_info.watch_event("<Button-1>", "ModifyClock", cid=cid)
 
         self.assemble_control(frm_item, {"layout":"grid",
             "grid":f"{{'row':{cid+1},'column':0,'columnspan':3,'sticky':'w'}}"}, ' '
@@ -366,26 +371,30 @@ class EditHourDlg(tkDialogCtrl):
         self.destroy()
         return self.owner.process_message("deleteItem", hid=iid)
 
-    @override
-    def process_message(self, idmsg: str, **kwargs: object):
-        owner = self.owner
-        if idmsg.startswith("btnDelClock"):
-            cid = int(idmsg[11:12])
-            self._del_clock(cid)
-        elif idmsg.startswith("lblClock"):
-            cid = int(idmsg[8: -8])
-            lbl_clk = cast(LabelCtrl, self.get_control(idmsg))
-            old_clock_str = cast(str, lbl_clk['text'])
-            reminder = self._reminders[cid]["data"]
-            x, y = cast(tuple[int, int], kwargs["mousepos"])
-            new_reminder = cast(ReminderDataDict, owner.process_message("ShowSelClockDlg", owner=self,
-                pos=(x+20,y+20), reminder=reminder))
-            clock_str, _ = reminder2str(new_reminder)
-            if clock_str != old_clock_str:
-                lbl_clk['text'] = clock_str
-                self._reminders[cid]["data"] = new_reminder
-                if self._reminders[cid]["status"] != ReminderStatusEnum.NEW:
-                    self._reminders[cid]["status"] = ReminderStatusEnum.MODIFY
-        else:
-            return super().process_message(idmsg, **kwargs)
+    @on_message("DelClock")
+    def on_del_clock(self, **kwargs: object):
+        cid = cast(int, kwargs["cid"])
+        self._del_clock(cid)
+
+        return True
+
+    @on_message("ModifyClock")
+    def on_modify_clock(self, **kwargs: object):
+        cid = cast(int, kwargs["cid"])
+        id_ctrl = cast(str, kwargs["id"])
+        lbl_clk = cast(LabelCtrl, self.get_control(id_ctrl))
+        old_clock_str = cast(str, lbl_clk['text'])
+        reminder = self._reminders[cid]["data"]
+        event = cast(tk.Event, kwargs["event"])
+        x, y = event.x_root, event. y_root
+
+        new_reminder = cast(ReminderDataDict, self.owner.process_message("ShowSelClockDlg", owner=self,
+            mousepos=(x+20,y+20), reminder=reminder, **kwargs))
+        clock_str, _ = reminder2str(new_reminder)
+        if clock_str != old_clock_str:
+            lbl_clk['text'] = clock_str
+            self._reminders[cid]["data"] = new_reminder
+            if self._reminders[cid]["status"] != ReminderStatusEnum.NEW:
+                self._reminders[cid]["status"] = ReminderStatusEnum.MODIFY        
+
         return True
