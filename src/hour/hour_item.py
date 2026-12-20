@@ -37,7 +37,7 @@ class HourItem(WinBasic):
 
         self._app: WinBasic = owner
 
-        image_path = cast(str, owner.process_message("getImagePath", group=iid.grpidx, index=iid.eleidx))
+        image_path = cast(str, owner.process_message("GetImagePath", iid=iid))
 
         frm_main = parent
         is_subitem = (fid != -1)

@@ -150,7 +150,7 @@ class HourTab(WinBasic):
                         reminderdata["cycbgn_dtime"], reminderdata["cycend_dtime"],
                         ActTyp.LOCK_SCREEN)
 
-    def _get_imagepath(self, group: int, index: int):
+    def _get_image_path(self, iid: IconTuple):
         """ _summary_
 
         Args:
@@ -160,7 +160,7 @@ class HourTab(WinBasic):
         Returns:
             _type_: _description_
         """
-        return self._images_dict[group].get(index, "CircleFlagsUsBetsyRoss.png")
+        return self._images_dict[iid.grpidx].get(iid.eleidx, "CircleFlagsUsBetsyRoss.png")
 
     def show_selclockdlg(self, owner: Container | None = None,
             x: int = 0, y: int = 0, **kwargs: object):
@@ -424,9 +424,9 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         grp = cast(int, kwargs["group"])
         idx = cast(int, kwargs["index"])
-        image_path = self._get_imagepath(grp, idx)
-        self._hour_items[hid].update_attrib("image", image_path)
         iid = IconTuple(grp, idx)
+        image_path = self._get_image_path(iid)
+        self._hour_items[hid].update_attrib("image", image_path)
         _ = self._hours_db.modify_plan(hid, iid=iid)
 
         return True
@@ -561,11 +561,11 @@ class HourTab(WinBasic):
         hid = cast(int, kwargs["hid"])
         return self._hours_db.get_children(hid)
 
-    @on_message("getImagePath") # come from `HourDetailDlg`
+    @on_message("GetImagePath") # come from `HourDetailDlg`
     def on_get_image_path(self, **kwargs: object):
-        group = cast(int, kwargs["group"])
-        index = cast(int, kwargs["index"])
-        return self._get_imagepath(group, index)
+        iid = cast(IconTuple, kwargs["iid"])
+
+        return self._get_image_path(iid)
 
     @on_message("getImagesDict")   # come from `EditHourDlg`
     def on_get_images_dict(self, **_: object):

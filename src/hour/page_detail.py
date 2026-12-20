@@ -187,16 +187,16 @@ class HourDetailPage(tkPageCtrl):
         name_labels.append(detail["name"])
         actual_data.append(father_ydata)
         aim_data.append(target_ydata)
-        icon = cast(IconTuple, detail["iid"])
-        imagepath = self._get_imagepath(icon.grpidx, icon.eleidx)
-        icon_path_list.append(imagepath)
+        iid = cast(IconTuple, detail["iid"])
+        image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
+        icon_path_list.append(image_path)
         for cid, child in children.items():
             name_labels.append(child.data["name"])
             actual_data.append(children_ydata[cid])
             aim_data.append([45, 45, 45, 45, 45, 45, 45])
-            icon = cast(IconTuple, child.data["iid"])
-            imagepath = self._get_imagepath(icon.grpidx, icon.eleidx)
-            icon_path_list.append(imagepath)
+            iid = cast(IconTuple, child.data["iid"])
+            image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
+            icon_path_list.append(image_path)
 
         # draw bar
         plt_weekview = cast(MatPlotCtrl, self.get_control("pltEveryDayHour"))
@@ -391,10 +391,10 @@ class HourDetailPage(tkPageCtrl):
         else:
             lbl_father.hide()
 
-        icon = cast(IconTuple, self._detail["iid"])
-        imagepath = self._get_imagepath(icon.grpidx, icon.eleidx)
+        iid = cast(IconTuple, self._detail["iid"])
+        image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
         img_item = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
-        img_item.change_image(imagepath)
+        img_item.change_image(image_path)
 
         # TODO: children?
         firstday = datetime.datetime.fromisoformat("2025-01-01T16:34:00")
@@ -493,20 +493,6 @@ class HourDetailPage(tkPageCtrl):
             self._delete_childctrl(idx)
         self._children.clear()
 
-    def _get_imagepath(self, group: int, index: int):
-        """ _summary_
-
-        Args:
-            group (int): _description_
-            index (int): _description_
-
-        Returns:
-            _type_: _description_
-        """
-        owner = cast(Container, self._owner)
-        imagepath = cast(str, owner.process_message("getImagePath", group=group, index=index))
-        return imagepath
-
     def show_recordhourdlg(self, owner: Container | None = None, x: int = 0, y: int = 0,
             **kwargs: object):
         """ _summary_
@@ -544,7 +530,7 @@ class HourDetailPage(tkPageCtrl):
             iid (tuple[int, int]): _description_
             sums (str): _description_
         """
-        imagepath = self._get_imagepath(iid.grpidx, iid.eleidx)
+        image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
 
         level = 2
         frm_child_xml = self.create_xml("Frame", {"id": f"frmSub{uid}"})
@@ -553,7 +539,7 @@ class HourDetailPage(tkPageCtrl):
         level = 3
 
         pnlitem_xml = self.create_xml("ImagePanel", {"id": f"pnlChild{uid}",
-            "image": imagepath, 
+            "image": image_path, 
             "options": "{'height':20, 'width':20}"}, frm_child_xml)
         _, pnl_item = self.create_control(frm_child, pnlitem_xml, level)
         self.assemble_control(pnl_item, {"layout":"pack",
@@ -600,9 +586,10 @@ class HourDetailPage(tkPageCtrl):
         hid = cast(int, kwargs["hid"])
         grp = cast(int, kwargs["group"])
         idx = cast(int, kwargs["index"])
-        imagebutton = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
-        imagepath = self._get_imagepath(grp, idx)
-        imagebutton.change_image(imagepath)
+        iid = IconTuple(grp, idx)
+        image_button = cast(ImageButtonCtrl, self.get_control("btnImageHourDetail"))
+        image_path = cast(str, self.owner.process_message("GetImagePath", iid=iid))
+        image_button.change_image(image_path)
         return owner.process_message("changeItemImage",
             hid=hid, group=grp, index=idx)
 
