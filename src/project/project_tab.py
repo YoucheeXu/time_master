@@ -50,8 +50,8 @@ class ProjectTab(WinBasic):
 
         self._pages: dict[str, PageCtrl] = {}
 
-        tudu_tab = self._app.get_control("tabProject")
-        self._pages["Projects"] = ProjectPage(tudu_tab, self._app, "Project")
+        project_tab = self._app.get_control("tabProject")
+        self._pages["Projects"] = ProjectPage(project_tab, self._app, "Project")
 
         parent = cast(tk.Frame, cast(tkControl, self._app.get_control("tabProject")).control)
         for page in self._pages.values():
