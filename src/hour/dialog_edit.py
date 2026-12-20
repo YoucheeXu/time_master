@@ -340,7 +340,8 @@ class EditHourDlg(tkDialogCtrl):
         pv(schedule_str)
         pv(old_schedule_str)
         if schedule_str != old_schedule_str:
-            schedule_str = "选择时间投入计划" if not schedule_str else schedule_str
+            if schedule_str == "0m":
+                schedule_str = "选择时间投入计划"
             lbl_selschedule.set_text(schedule_str)
             if new_schedule["every"] != 0:
                 self._schedule["data"] = new_schedule
