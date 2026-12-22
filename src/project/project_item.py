@@ -1,5 +1,4 @@
 import tkinter as tk
-from tkinter import messagebox
 from typing import Any
 
 from pygui_simple.winbasic import Container
@@ -14,7 +13,7 @@ from src.project.project_type import (
 from src.roundcheckbutton import RoundCheckbutton
 
 
-class ProjectItemCtrl:
+class ProjectItem:
     def __init__(
         self, parent: tk.Frame, project: Project, owner: Container, *,
             width: int, completed: bool = False, show_divider: bool = True) -> None:

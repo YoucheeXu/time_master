@@ -13,7 +13,7 @@ from src.database.time_database_type import (
     time2str,
 )
 from src.pagectrl import PageCtrl
-from src.project.project_item import ProjectItemCtrl
+from src.project.project_item import ProjectItem
 from src.project.project_type import (
     COLORS,
     FONT_CONFIG,
@@ -32,10 +32,10 @@ class ProjectPage(PageCtrl):
         self._project_data: ProjectData = default_project_data()
 
         self._ongoing_projects_data: dict[int, ProjectData] = {}
-        self._ongoing_project_items: dict[int, ProjectItemCtrl] = {}
+        self._ongoing_project_items: dict[int, ProjectItem] = {}
 
         self._completed_projects_data: dict[int, ProjectData] = {}
-        self._completed_project_items: dict[int, ProjectItemCtrl] = {}
+        self._completed_project_items: dict[int, ProjectItem] = {}
 
         self._placeholder_text: str = "Add new project..."
 
@@ -123,7 +123,7 @@ class ProjectPage(PageCtrl):
         for pid, project_data in self._ongoing_projects_data.items():
             project = self._projectdata2project(pid, project_data)
             show_divider = False
-            project_item = ProjectItemCtrl(self._ongoing_projects_frame,
+            project_item = ProjectItem(self._ongoing_projects_frame,
                 project, self, width=self._width-10, show_divider=show_divider)
             self._ongoing_project_items[pid] = project_item
             project_item.pack(fill="x", pady=0)
@@ -149,7 +149,7 @@ class ProjectPage(PageCtrl):
 
         for pid, project_data in self._completed_projects_data.items():
             completed_project = self._projectdata2project(pid, project_data)
-            completed_project_item = ProjectItemCtrl(self._completed_projects_frame,
+            completed_project_item = ProjectItem(self._completed_projects_frame,
                     completed_project, self, width=350, completed=True, show_divider=False)
             self._completed_project_items[pid] = completed_project_item
             completed_project_item.pack(fill="x", padx=(0,0), pady=0)
