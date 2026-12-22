@@ -443,7 +443,7 @@ class TodayTodoPage(BaseTodoPage):
     @on_message("CompleteTodo")
     def on_complete_todo(self, **kwargs: object):
         tudu = cast(Todo, kwargs["todo"])
-        tododata = tudu["data"]
+        todo_data = tudu["data"]
         now = datetime.datetime.now()
         reminder_idx = tudu["reminder_idx"]
         reminder_info = todo_data["reminder_infos"][reminder_idx]
