@@ -105,9 +105,8 @@ class HourDetailPage(tkPageCtrl):
                 raise KeyError(f"Unkonw arrtrib: {attrib}")
 
     def _get_minutes_byday(self, hid: int, day: datetime.date):
-        assert self._owner is not None
         records = cast(dict[int, RecordDataDict],
-            self._owner.process_message("GetRecords", hid=hid, start_date=day))
+            self.owner.process_message("GetRecords", hid=hid, start_date=day))
         total_minutes = 0
         for record in records.values():
             total_minutes += record['duration']
@@ -115,7 +114,6 @@ class HourDetailPage(tkPageCtrl):
 
     def _plot_weekview(self, hid: int, detail: PlanDataDict,
             firstday: datetime.date):
-        assert self._owner is not None
         name_labels: list[str] = []
         actual_data: list[list[float]] = []
         bar_list: list[BarContainer] = []
@@ -123,7 +121,8 @@ class HourDetailPage(tkPageCtrl):
         aim_data: list[list[float]] = []
         icon_path_list: list[str] = []
 
-        children = cast(dict[int, Plan], self._owner.process_message("GetChildren", hid=self._hid))
+        children = cast(dict[int, Plan],
+            self.owner.process_message("GetChildren", hid=self._hid))
 
         week_day = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
@@ -348,9 +347,8 @@ class HourDetailPage(tkPageCtrl):
     def _get_hours_7days_ago(self, hid: int):
         today = datetime.datetime.now().date()
         seven_days_ago = today + datetime.timedelta(days=-7)
-        assert self._owner is not None
         records = cast(dict[int, RecordDataDict],
-            self._owner.process_message("GetRecords", hid=hid, start_date=seven_days_ago, end_date=today))
+            self.owner.process_message("GetRecords", hid=hid, start_date=seven_days_ago, end_date=today))
         total_minutes = 0
         for record in records.values():
             total_minutes += record["duration"]
@@ -367,22 +365,19 @@ class HourDetailPage(tkPageCtrl):
         Triggers the main app's frame switching method to display TodoTab.
         """
         self._confirm()
-        assert self._owner is not None
-        _ = self._owner.process_message("ShowMainPage")
+        _ = self.owner.process_message("ShowMainPage")
 
     @override
     def refresh(self, **kwargs: object):
         po(f"_hour_detail_refresh: {kwargs}")
         self._hid = cast(int, kwargs["hid"])
 
-        assert self._owner is not None
-
-        self._detail = cast(PlanDataDict, self._owner.process_message("GetHourDetail", hid=self._hid))
+        self._detail = cast(PlanDataDict, self.owner.process_message("GetHourDetail", hid=self._hid))
 
         lbl_father = cast(LabelCtrl, self.get_control("lblFatherItemDetail"))
         fid = self._detail["fid"]
         if fid != -1:
-            detail_father = cast(PlanDataDict, self._owner.process_message("GetHourDetail", hid=fid))
+            detail_father = cast(PlanDataDict, self.owner.process_message("GetHourDetail", hid=fid))
             name_father = detail_father["name"]
             pv(name_father)
             lbl_father['text'] = name_father
@@ -402,7 +397,7 @@ class HourDetailPage(tkPageCtrl):
         strt_date = today
 
         records = cast(dict[int, RecordDataDict],
-            self._owner.process_message("GetRecords", hid=self._hid, start_date=firstday, end_date=today))
+            self.owner.process_message("GetRecords", hid=self._hid, start_date=firstday, end_date=today))
         for record in records.values():
             bgn_dtime = cast(datetime.datetime, record['bgn_dtime'])
             if bgn_dtime.date() != firstday.date():
@@ -441,7 +436,8 @@ class HourDetailPage(tkPageCtrl):
 
         # draw subchildren
         frm_subitems = cast(FrameCtrl, self.get_control("frmSubItmes"))
-        children = cast(dict[int, Plan], self._owner.process_message("GetChildren", hid=self._hid))
+        children = cast(dict[int, Plan],
+            self.owner.process_message("GetChildren", hid=self._hid))
         idx = 0
         for cid, child in children.items():
             iid = cast(IconTuple, child.data["iid"])

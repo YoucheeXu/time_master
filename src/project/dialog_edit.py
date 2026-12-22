@@ -117,8 +117,7 @@ class EditProjectDialog(tkDialogCtrl):
         if proejct_data["reminder"] and proejct_data["eid"] <= 0:
             proejct_data["eid"] = uuid.uuid4().int
 
-        assert self._owner is not None
-        _ = self._owner.process_message("ModifyProject", project=self._project)
+        _ = self.owner.process_message("ModifyProject", project=self._project)
         # pv(self._owner)
 
         self.destroy(confirm=True, **kwargs)

@@ -118,12 +118,9 @@ class EditTodoDialog(tkDialogCtrl):
         if tudu_data["reminder"]["every"] !=0 and tudu_data["reminder_id"] == 0:
             tudu_data["reminder_id"] = uuid.uuid4().int
 
-        assert self._owner is not None
-        _ = self._owner.process_message("ModifyTodo", todo=self._todo)
-        # pv(self._owner)
+        _ = self.owner.process_message("ModifyTodo", todo=self._todo)
 
         self.destroy(confirm=True, **kwargs)
-
 
     @on_message("lblSelDateEditTodo")
     def on_switch_select_date(self, **_: object):

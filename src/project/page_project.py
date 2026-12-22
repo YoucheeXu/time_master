@@ -92,10 +92,9 @@ class ProjectPage(PageCtrl):
         return reminder_str
 
     def _projectdata2project(self, pid: int, project_data: ProjectData):
-        assert self._owner is not None
         project_data["reminder_str"] = self._get_reminder_str(project_data["reminder"])
         project_data["next_reminder"] = cast(datetime | None,
-            self._owner.process_message("GetNextReminderDtime", eid=project_data["eid"]))
+            self.owner.process_message("GetNextReminderDtime", eid=project_data["eid"]))
         project_data["is_expired"] = project_data["next_reminder"] < datetime.now() if project_data["next_reminder"] else False
 
         project: Project = {
@@ -200,8 +199,7 @@ class ProjectPage(PageCtrl):
             "next_reminder": None
         }
 
-        assert self._owner is not None
-        pid = cast(int, self._owner.process_message("NewProject",
+        pid = cast(int, self.owner.process_message("NewProject",
             project_data=new_project))
 
         self._ongoing_projects_data[pid] = new_project
@@ -219,8 +217,7 @@ class ProjectPage(PageCtrl):
         """ Navigate back
         """
         if self._pid != -1:
-            assert self._owner is not None
-            project = cast(Project, self._owner.process_message("GetFather", pid=self._pid))
+            project = cast(Project, self.owner.process_message("GetFather", pid=self._pid))
             self._project_data = project["data"]
             self._pid = project["pid"]
 
@@ -247,11 +244,10 @@ class ProjectPage(PageCtrl):
         _ = entry.bind("<FocusOut>", on_focus_out)
 
     def _read_children(self):
-        assert self._owner is not None
         self._ongoing_projects_data.clear()
         self._completed_projects_data.clear()
         if child_projects_data := cast(dict[int, ProjectData] | None,
-            self._owner.process_message("GetChildrenProject", pid=self._pid)):
+            self.owner.process_message("GetChildrenProject", pid=self._pid)):
             for pid, projectdata in child_projects_data.items():
                 status = projectdata["status"]
                 if status == StatusEnum.COMPLETED:
@@ -263,9 +259,8 @@ class ProjectPage(PageCtrl):
     def on_look_detail(self, **kwargs: object):
         self._pid = cast(int, kwargs["pid"])
 
-        assert self._owner is not None
         self._project_data = cast(ProjectData,
-            self._owner.process_message("GetProjectDetail", pid=self._pid))
+            self.owner.process_message("GetProjectDetail", pid=self._pid))
         self._read_children()
 
         self.title(self._project_data["name"])
@@ -287,5 +282,4 @@ class ProjectPage(PageCtrl):
 
         self._render_projects_list()
 
-        assert self._owner is not None
-        return self._owner.process_message("CompleteProject", pid=pid, completed=completed)
+        return self.owner.process_message("CompleteProject", pid=pid, completed=completed)

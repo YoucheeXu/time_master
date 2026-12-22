@@ -274,8 +274,7 @@ class RepeatCycleDlg(tkDialogCtrl):
         lbl_frq = cast(LabelCtrl, self.get_control("lblSelFrqRepeatCycle"))
         frq = TimeUnit[lbl_frq.get_text().upper()]
 
-        assert self._owner is not None
-        _ = self._owner.process_message("ModifyCycle", cycle_info=cycle_info, every=every, frq=frq)
+        _ = self.owner.process_message("ModifyCycle", cycle_info=cycle_info, every=every, frq=frq)
 
         self.destroy(confirm=True, **kwargs)
   

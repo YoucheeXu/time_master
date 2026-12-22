@@ -253,8 +253,8 @@ class TodayTodoPage(BaseTodoPage):
             "reminder_infos": []
         }
 
-        assert self._owner is not None
-        tid = cast(int, self._owner.process_message("NewTodo", tododata=new_todo, plandata=plan_data, reminderdata=reminder_data))
+        tid = cast(int, self.owner.process_message("NewTodo",
+            tododata=new_todo, plandata=plan_data, reminderdata=reminder_data))
 
         self._todos_data[tid] = new_todo
 
