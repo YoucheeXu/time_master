@@ -237,11 +237,10 @@ class TodoTab(WinBasic):
         reminder_data = tudu_data["reminder"]
     
         if eid := tudu_data["reminder_id"]:
-            # _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
-            pass
+            _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
         else:
             eid = uuid.uuid4().int
-            # _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
+            _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
 
         clock_time = reminder_data["clk_time"]
         assert clock_time is not None
