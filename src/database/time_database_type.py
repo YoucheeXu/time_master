@@ -399,18 +399,17 @@ def time2str(time: datetime.time | None):
         return ""
     return datetime.time.strftime(time, "%H:%M")
 
-
-def str2time(timestr: str):
+def str2time(time_str: str):
     """ convert string "%H:%M" to datetime.time
 
     Args:
-        timestr (str): _description_
+        time_str (str): _description_
 
     Returns:
         _type_: _description_
     """
-    if timestr:
-        return datetime.datetime.strptime(timestr, "%H:%M").time()
+    if time_str:
+        return datetime.datetime.strptime(time_str, "%H:%M").time()
     else:
         return None
 
@@ -418,6 +417,11 @@ def date2str(date: datetime.date | None):
     if date is None:
         return ""
     return date.strftime("%Y-%m-%d %A")
+
+def str2date(date_str: str):
+    if date_str:
+        return datetime.datetime.strptime(date_str, "%Y-%m-%d %A").date()
+    return None
 
 class PlanDataDict(TypedDict):
     """ _summary_
