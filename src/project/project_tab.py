@@ -8,7 +8,7 @@ from datetime import time
 from typing import cast, override
 
 from pygui_simple.tkwin.tkcontrol import tkControl
-from pygui_simple.winbasic import WinBasic, on_message
+from pygui_simple.winbasic import Container, WinBasic, on_message
 
 from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
@@ -189,7 +189,7 @@ class ProjectTab(WinBasic):
         pid = project["pid"]
         project_data = project["data"]
 
-        cast(ProjectPage, self._pages["Projects"]).items[pid].name = project_data["name"]
+        # cast(ProjectPage, self._pages["Projects"]).items[pid].name = project_data["name"]
 
         return self._projects_db.modify_plan(pid, name=project_data["name"])
 
@@ -268,9 +268,10 @@ class ProjectTab(WinBasic):
 
     @on_message("OpenEditProjectDlg")
     def on_open_edit_project_dialog(self, **kwargs: object):
+        owner = cast(WinBasic, kwargs.pop("owner"))
         x, y = cast(tuple[int, int], kwargs['mousepos'])
-        edit_project_dialog = EditProjectDialog(self, self._editdlg_cfg, self)
-        edit_project_dialog.do_show(self, (x, y), **kwargs)
+        edit_project_dialog = EditProjectDialog(self, self._editdlg_cfg, owner)
+        edit_project_dialog.do_show(owner, (x, y), **kwargs)
 
         return True
 

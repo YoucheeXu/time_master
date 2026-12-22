@@ -272,6 +272,17 @@ class ProjectPage(PageCtrl):
 
         return True
 
+    @on_message("ModifyProject")
+    def on_modify_project(self, **kwargs: object):
+        project = cast(Project, kwargs["project"])
+        pid = project["pid"]
+        project_data = project["data"]
+
+        # self._ongoing_projects_data[pid] = project_data
+        self._ongoing_project_items[pid].name = project_data["name"]
+
+        return self.owner.process_message("ModifyProject", project=project)
+
     @on_message("CompleteProject")
     def on_complete_project(self, **kwargs: object):
         pid = cast(int, kwargs["pid"])

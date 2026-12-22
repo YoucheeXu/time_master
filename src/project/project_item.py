@@ -184,7 +184,7 @@ class ProjectItem:
     #     _ = self._owner.process_message("DeleteTodo", pid=self._project["pid"])
 
     def _on_open_detail(self, x: int, y: int) -> None:
-        _ = self._owner.process_message("OpenEditProjectDlg", mousepos=[x,y], project=self._project)
+        _ = self._owner.process_message("OpenEditProjectDlg", mousepos=[x,y], project=self._project, owner=self._owner)
         # pv(self._todo_dict)
 
     # TODO
