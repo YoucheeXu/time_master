@@ -60,7 +60,7 @@ class TodoTab(WinBasic):
         # self._pages_frame: dict[str, tk.Frame] = {}
 
         tudu_tab = self._app.get_control("tabTodo")
-        self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self._app, "Today")
+        self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self, "Today")
 
         parent = cast(FrameCtrl, self._app.get_control("tabTodo")).control
         for page in self._pages.values():
