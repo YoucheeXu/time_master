@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import datetime
 import tkinter as tk
+import uuid
 import xml.etree.ElementTree as et
 from typing import cast, override
 
 from pygui_simple.tkwin.framectrl import FrameCtrl
 from pygui_simple.winbasic import WinBasic, on_message
+from pyutilities_simple.logit import pv
 
 from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
@@ -229,47 +231,37 @@ class TodoTab(WinBasic):
     @on_message("ModifyTodo")
     def on_modify_todo(self, **kwargs: object):
         tudu = cast(Todo, kwargs["todo"])
-
         tudu_data = tudu["data"]
-        # plandata: PlanDataDict = {
-        #     "name": tududata["name"],
-        #     "note": tududata["note"],
-        #     "tags": tududata["tags"],
-        #     "iid": None,
-        #     "fid": tududata["fid"],
-        #     "reminders": {},
-        #     "action": ActTyp.NOACTION,
-        #     "status": tududata["status"],
-        #     "location": None,
-        #     "sums": 0
-        # }
-
         tid = tudu["tid"]
-        # _ = self._todos_db.modify_plan(tid, **plandata)
+
+        reminder_data = tudu_data["reminder"]
+    
         if eid := tudu_data["reminder_id"]:
-            reminder_data = tudu_data["reminder"]
-            if self._todos[tid]["reminder_id"]:
-                _ = self._todos_db.del_reminder(tid, 0)
-                _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
-            else:
-                _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
-            clock_time = reminder_data["clk_time"]
-            assert clock_time is not None
-            cycbgn_dtime = reminder_data["cycbgn_dtime"]
-            assert cycbgn_dtime is not None
-            if eid in self._schedule.events:
-                _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tudu_data["name"], 
-                    reminder_data["every"], reminder_data["unit"], reminder_data["custom"], reminder_data["cycend_dtime"])
-            else:
-                self._schedule.add_event(eid, tudu_data["name"], clock_time, reminder_data["every"],
-                reminder_data["unit"], reminder_data["custom"],
-                cycbgn_dtime, reminder_data["cycend_dtime"],
-                ActTyp.DRIPPING_WATER)
+            # _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
+            pass
+        else:
+            eid = uuid.uuid4().int
+            # _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
+
+        clock_time = reminder_data["clk_time"]
+        assert clock_time is not None
+        cycbgn_dtime = reminder_data["cycbgn_dtime"]
+        assert cycbgn_dtime is not None
+        if eid in self._schedule.events:
+            _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tudu_data["name"], 
+                reminder_data["every"], reminder_data["unit"], reminder_data["custom"], reminder_data["cycend_dtime"])
+        else:
+            self._schedule.add_event(eid, tudu_data["name"], clock_time, reminder_data["every"],
+            reminder_data["unit"], reminder_data["custom"],
+            cycbgn_dtime, reminder_data["cycend_dtime"],
+            ActTyp.DRIPPING_WATER)
+
+        next_reminder_dtime = self._schedule.next_reminder(eid)
+        pv(next_reminder_dtime)
 
         self._todos[tid] = tudu["data"]
 
-        if self._active_page_name:
-            self._pages[self._active_page_name].refresh()
+        # TODO: update page
 
         return True
 

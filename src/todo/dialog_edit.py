@@ -1,5 +1,4 @@
 import datetime
-import uuid
 import xml.etree.ElementTree as et
 from copy import deepcopy
 from typing import cast, override
@@ -13,8 +12,15 @@ from pygui_simple.tkwin.tkcontrols import (
     TimeScrollPickerCtrl,
 )
 from pygui_simple.winbasic import Widget, WinBasic, on_message
+from pyutilities_simple.logit import po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
-from src.database.time_database_type import TimeUnit, date2str, str2time, time2str
+from src.database.time_database_type import (
+    TimeUnit,
+    date2str,
+    str2date,
+    str2time,
+    time2str,
+)
 from src.todo.dialog_repeat_cycle import RepeatCycleDlg
 from src.todo.todo_type import Todo
 
@@ -73,6 +79,12 @@ class EditTodoDialog(tkDialogCtrl):
         # frm = cast(FrameCtrl, self.get_control(idctrl="frmEndEditTodo"))
         # frm.hide()
 
+        date_slideswitch = cast(SlideSwitchCtrl, self.get_control("slsDateEditTodo"))
+        date_slideswitch.watch_event("Switch", "SwitchDate")
+
+        time_slideswitch = cast(SlideSwitchCtrl, self.get_control("slsTimeEditTodo"))
+        time_slideswitch.watch_event("Switch", "SwitchTime")
+
     @override
     def _confirm(self, **kwargs: object):
         assert self._todo is not None
@@ -84,39 +96,26 @@ class EditTodoDialog(tkDialogCtrl):
         entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
         tudu_data["note"] = entry_note.get_text()
 
-        # date: datetime.date | None = None
-        # lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
-        # date_str = lbl_date.get_text()
-        # if date_str:
-        #     date = datetime.datetime.strptime(date_str, "%B %d, %Y\t%A").date()
+        lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
+        date_str = lbl_date.get_text()
+        date = str2date(date_str)
 
-        # pv(date)
+        lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
+        time_str = lbl_time.get_text()
+        time = str2time(time_str)
 
-        # time: datetime.time | None = None
-        # lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
-        # time_str = lbl_time.get_text()
-        # if time_str:
-        #     time = datetime.datetime.strptime(time_str, "%H:%M").time()
-
-        # pv(time)
-
-        # if date or time:
-        #     if self._todo_dict["reminder_id"] <= 0:
-        #         self._todo_dict["reminder_id"] = uuid.uuid4().int
-        #     reminder = self._todo_dict["reminder"]
-        #     assert reminder is not None
-        #     reminder["clk_time"] = time
-        #     date = date if date else datetime.datetime.now().date()
-        #     time = time if time else datetime.time(0, 0)
-        #     reminder["cycbgn_dtime"] = datetime.datetime.combine(date, time)
+        if date or time:
+            reminder = tudu_data["reminder"]
+            assert reminder is not None
+            reminder["clk_time"] = time
+            date = date if date else datetime.datetime.now().date()
+            time = time if time else datetime.time(9, 0)
+            reminder["cycbgn_dtime"] = datetime.datetime.combine(date, time)
 
         # pv(self._todo_dict["reminder"])
 
         # TODO: compare self._todo_dict with self._todo_old
 
-
-        if tudu_data["reminder"]["every"] !=0 and tudu_data["reminder_id"] == 0:
-            tudu_data["reminder_id"] = uuid.uuid4().int
 
         _ = self.owner.process_message("ModifyTodo", todo=self._todo)
 
@@ -133,7 +132,7 @@ class EditTodoDialog(tkDialogCtrl):
 
         return True
 
-    @on_message("slsDateEditTodo")
+    @on_message("SwitchDate")
     def on_switch_date(self, **kwargs: object):
         val = cast(bool, kwargs['val'])
         calendar = cast(CalendarCtrl, self.get_control("cadDateEditTodo"))
@@ -167,7 +166,7 @@ class EditTodoDialog(tkDialogCtrl):
 
         return True
 
-    @on_message("slsTimeEditTodo")
+    @on_message("SwitchTime")
     def on_switch_time(self, **kwargs: object):
         val = cast(bool, kwargs['val'])
         time_scrollerpicker_ctrl = cast(TimeScrollPickerCtrl, self.get_control("tspTimeEditTodo"))
