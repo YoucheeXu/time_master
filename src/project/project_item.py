@@ -56,6 +56,15 @@ class ProjectItem:
         self._project = val
         pv(self._project)
 
+    @property
+    def name(self):
+        return self._project["data"]["name"]
+
+    @name.setter
+    def name(self, val: str):
+        self._project["data"]["name"] = val
+        _ = self._name_label.config(text=val)
+
     def pack(self, **kwargs: Any):
         self._wrapper.pack(**kwargs)
 
@@ -128,12 +137,12 @@ class ProjectItem:
         text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
 
         # title
-        name_label: tk.Label = tk.Label(
+        self._name_label: tk.Label = tk.Label(
             text_frame, text=self._project["data"]["name"],
             font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike),
             bg=COLORS["background"], fg=text_color, anchor="w", wraplength=280, justify="left"
         )
-        name_label.pack(side="top", fill="x", anchor="w")
+        self._name_label.pack(side="top", fill="x", anchor="w")
 
         # Note text
         note_label: tk.Label = tk.Label(
@@ -156,7 +165,7 @@ class ProjectItem:
         reminder_label.pack(side="top", fill="x", anchor="w")
 
         # Bind edit events
-        for widget in [text_frame, name_label, note_label, reminder_label]:
+        for widget in [text_frame, self._name_label, note_label, reminder_label]:
             _ = widget.bind("<Button-1>", self._on_text_click)
             _ = widget.bind("<B1-Motion>", lambda e: "break")
 

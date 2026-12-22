@@ -14,6 +14,7 @@ from src.action_sys import ActTyp
 from src.database.time_database import TimeDatabase
 from src.database.time_database_type import (
     PlanDataDict,
+    ReminderDataDict,
     StatusEnum,
 )
 from src.pagectrl import PageCtrl
@@ -160,6 +161,37 @@ class ProjectTab(WinBasic):
         }
         pid = self._projects_db.add_plan(**plan_data)
         return pid
+
+    def _projectdata2plandata(self, project_data: ProjectData):
+        reminders: dict[int, ReminderDataDict] = {}
+        if project_data["eid"] > 0:
+            assert project_data["reminder"] is not None
+            reminders[project_data["eid"]] = project_data["reminder"]     
+
+        plan_data: PlanDataDict= {
+            "name": project_data["name"],
+            "note": project_data["note"],
+            "tags": project_data["tags"],
+            "iid": None,
+            "fid": project_data["fid"],
+            "reminders": reminders,
+            "action": ActTyp.NOACTION,
+            "status": project_data["status"],
+            "location": None,
+            "sums": 0
+        }
+
+        return plan_data
+
+    @on_message("ModifyProject")
+    def on_modify_project(self, **kwargs: object):
+        project = cast(Project, kwargs["project"])
+        pid = project["pid"]
+        project_data = project["data"]
+
+        cast(ProjectPage, self._pages["Projects"]).items[pid].name = project_data["name"]
+
+        return self._projects_db.modify_plan(pid, name=project_data["name"])
 
     def _plandata2projectdata(self, plan_data: PlanDataDict):
         reminder = None

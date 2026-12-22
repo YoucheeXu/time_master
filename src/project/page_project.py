@@ -81,6 +81,10 @@ class ProjectPage(PageCtrl):
 
         self._show_finished: bool = False
 
+    @property
+    def items(self):
+        return self._ongoing_project_items
+
     def _get_reminder_str(self, reminder_data: ReminderDataDict | None):
         if reminder_data:
             reminder_time = reminder_data["clk_time"]
