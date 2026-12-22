@@ -14,33 +14,26 @@ from src.database.time_database_type import (
     default_plan_data,
 )
 from src.todo.page_base import BaseTodoPage
-from src.todo.todo_item import TodoItem
 from src.todo.todo_type import (
     COLORS,
     FONT_CONFIG,
     SWIPE_CONFIG,
     Todo,
     TodoData,
-    TodosDict,
 )
 
 
 class TimeGroup(TypedDict):
-    name: str
     start: datetime.time
     end: datetime.time
 
 TIME_GROUPS: dict[str, TimeGroup] = {
-    "morning": {"name": "Morning", "start": datetime.time(6, 0), "end": datetime.time(12, 0)},
-    "afternoon": {"name": "Afternoon", "start": datetime.time(12, 0), "end": datetime.time(18, 0)},
-    "evening": {"name": "Evening", "start": datetime.time(18, 0), "end": datetime.time(6, 0)},
-    # "no_reminder": {"name": "No reminder", "start": None, "end": None}
+    "Morning": {"start": datetime.time(6, 0), "end": datetime.time(12, 0)},
+    "Afternoon": {"start": datetime.time(12, 0), "end": datetime.time(18, 0)},
+    "Evening": {"start": datetime.time(18, 0), "end": datetime.time(6, 0)},
+    # "no_reminder": {"start": None, "end": None}
 }
 
-class ReminderGroups(TypedDict):
-    morning: ReminderDataDict
-    afternoon: ReminderDataDict
-    evening: ReminderDataDict
 
 # FIXME: Drag-and-drop sorting is not working properly. 
 class TodayTodoPage(BaseTodoPage):
@@ -51,16 +44,11 @@ class TodayTodoPage(BaseTodoPage):
 
         self._placeholder_text: str = "Add new todo..."
 
-        # Load data
-        # self._todos = self.load_todos()
-
         self._original_todo_id: int | None = None
         self._current_offset_y: int = 0
         self._drag_placeholder: tk.Frame | None = None
 
         self._wrapper: tk.Frame # TODO
-
-        self._todos_container: tk.Frame = self._scrollable_frame.control
 
         # setup_add_todo
         add_frame = tk.Frame(self._content_frame.control, bg=COLORS["background"], height=60)
@@ -83,137 +71,34 @@ class TodayTodoPage(BaseTodoPage):
         )
         add_btn.pack(side="right", padx=5, pady=5)
 
+        self._group_order.append("No reminder")
+        for group_name in TIME_GROUPS:
+            self._group_order.append(group_name)
+
     def on_window_resize(self, _: tk.Event) -> None:
         # if event.widget == self._parent:
         # if event.widget == self._gui.win:
             # self.render_todo_list()
         pass
 
-    def _find_next_reminder(self, tododata: TodoData):
-        last_fnshd_idx = -1
-        for idx, reminder_info in enumerate(tododata['reminder_infos']):
-            if reminder_info["completed"]:
-                last_fnshd_idx = idx
-
-        if last_fnshd_idx == -1:
-            reminder_idx = 0
-        else:
-            reminder_idx = last_fnshd_idx + 1
-
-        return reminder_idx
-
-    def get_todo_time_group(self, reminder_time: datetime.time):
-        if TIME_GROUPS["morning"]["start"] <= reminder_time < TIME_GROUPS["morning"]["end"]:
-            return "morning"
-        elif TIME_GROUPS["afternoon"]["start"] <= reminder_time < TIME_GROUPS["afternoon"]["end"]:
-            return "afternoon"
-        else:
-            return "evening"
-
-    def group_todos_by_time(self):
-        grouped_todos: dict[str, list[Todo]] = {
-            "morning": [], "afternoon": [], "evening": [], "no_reminder": []
-        }
-
-        # Sort by creation time (newest first)
-        # sorted_todos = sorted(self._todos, key=lambda x: x["created_at"], reverse=True)
-        sorted_todos = self._todos_data
-
-        today =  datetime.date.today()
-        for tid, todo_data in sorted_todos.items():
-            group_key = "no_reminder"
-            if todo_data["reminder_id"] !=0:
-                for reminder_info in todo_data["reminder_infos"]:
-                    if not reminder_info["completed"]:
-                        group_key = self.get_todo_time_group(reminder_info["clock_time"])
-                        break
-            reminder_idx = self._find_next_reminder(todo_data)
-            tudu: Todo = {
-                "tid": tid,
-                "data": todo_data,
-                "day": today,
-                "reminder_idx": reminder_idx
-            }
-            grouped_todos[group_key].append(tudu)
-
-        return grouped_todos
+    @override
+    def get_todo_group(self, todo_data: TodoData):
+        for reminder_info in todo_data["reminder_infos"]:
+            if not reminder_info["completed"]:
+                reminder_time = reminder_info["clock_time"]
+                if TIME_GROUPS["Morning"]["start"] <= reminder_time < TIME_GROUPS["Morning"]["end"]:
+                    return "Morning"
+                elif TIME_GROUPS["Afternoon"]["start"] <= reminder_time < TIME_GROUPS["Afternoon"]["end"]:
+                    return "Afternoon"
+                else:
+                    return "Evening"
+        return "No reminder"
 
     def get_stats_text(self) -> str:
         total = len(self._todos_data)
         completed = sum(1 for todo in self._todos_data.values() if todo["status"] == StatusEnum.COMPLETED)
 
         return f"Completed {completed} / Total {total}"
-
-    def create_group_title(self, group_key: str) -> tk.Frame:
-        # group_info = TIME_GROUPS.get(group_key,
-            # {"name": "No reminder", "start": None, "end": None})
-        if group_key in TIME_GROUPS:
-            title = TIME_GROUPS[group_key]["name"]
-        else:
-            title = "No reminder"
-
-        title_frame = tk.Frame(self._todos_container, bg=COLORS["background"], height=30, width=400)
-        title_frame.pack(fill="x", padx=20, pady=(15, 5))
-
-        tk.Label(
-            title_frame, text=title, font=FONT_CONFIG["group_title"],
-            bg=COLORS["background"], fg=COLORS["group_title"]
-        ).pack(anchor="w", padx=5)
-
-        return title_frame
-
-    def render_todo_list(self) -> None:
-        if not self._todos_container:
-            return
-
-        # Clear existing items
-        for widget in self._todos_container.winfo_children():
-            widget.destroy()
-        self._todo_items.clear()
-
-        # Cancel active edits
-        # self._editing_todo_id = None
-        # self._current_edit_entry = None
-
-        # Group todos
-        grouped_todos = self.group_todos_by_time()
-        group_order = ["morning", "afternoon", "evening", "no_reminder"]
-        # group_order = list(TIME_GROUPS.keys())
-
-        # Check if empty
-        has_any_todo = any(len(v) > 0 for v in grouped_todos.values())
-        if not has_any_todo:
-            empty_label = tk.Label(
-                self._todos_container, text="No todos yet! Add one below.",
-                font=FONT_CONFIG["body"], bg=COLORS["background"], fg=COLORS["secondary_text"]
-            )
-            empty_label.pack(pady=50)
-            return
-
-        # Render groups
-        for group_key in group_order:
-            tudus_in_group = grouped_todos[group_key]
-            if not tudus_in_group:
-                continue
-
-            # Group title
-            _ = self.create_group_title(group_key)
-
-            for idx, todo in enumerate(tudus_in_group):
-                show_divider = (idx < len(tudus_in_group) - 1)
-                tudu_item = TodoItem(self._todos_container, todo, self, width=self._width, show_divider=show_divider)
-                self._todo_items[todo["tid"]] = tudu_item
-
-        # Update scroll region
-        self._todos_container.update_idletasks()
-
-    @override
-    def refresh(self, **kwargs: object):
-        if "todos" in kwargs:
-            self._todos_data = cast(TodosDict, kwargs["todos"])
-        self._todo_items.clear()
-        self.render_todo_list()
-        # self.update_stats()
 
     def _on_add_todo(self, _0: tk.Event | None = None) -> None:
         if not self._todo_entry:
