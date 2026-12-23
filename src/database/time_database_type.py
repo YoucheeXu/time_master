@@ -141,6 +141,12 @@ class ReminderDataDict(TypedDict):
     cycbgn_dtime: datetime.datetime | None
     cycend_dtime: datetime.datetime | None
 
+
+class Reminder(TypedDict):
+    eid: int
+    data: ReminderDataDict
+
+
 class ReminderDataOptionalDict(TypedDict, total=False):
     clk_time: datetime.time | None
     bgn_time: datetime.time | None
