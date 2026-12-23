@@ -545,7 +545,7 @@ class HourTab(WinBasic):
 
         return plan_data
 
-    @on_message("GetChildren")
+    @on_message("GetChildrenHour")
     def on_get_children(self, **kwargs: object):
         hid = cast(int, kwargs["hid"])
 

@@ -122,7 +122,7 @@ class HourDetailPage(tkPageCtrl):
         icon_path_list: list[str] = []
 
         children = cast(dict[int, Plan],
-            self.owner.process_message("GetChildren", hid=self._hid))
+            self.owner.process_message("GetChildrenHour", hid=self._hid))
 
         week_day = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
@@ -437,7 +437,7 @@ class HourDetailPage(tkPageCtrl):
         # draw subchildren
         frm_subitems = cast(FrameCtrl, self.get_control("frmSubItmes"))
         children = cast(dict[int, Plan],
-            self.owner.process_message("GetChildren", hid=self._hid))
+            self.owner.process_message("GetChildrenHour", hid=self._hid))
         idx = 0
         for cid, child in children.items():
             iid = cast(IconTuple, child.data["iid"])
