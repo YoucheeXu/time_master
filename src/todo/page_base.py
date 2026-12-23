@@ -135,3 +135,6 @@ class BaseTodoPage(PageCtrl, metaclass=ABCMeta):
             self._todos_data = cast(TodosDict, kwargs["todos"])
         self.render_todo_list()
         # self.update_stats()
+
+    def tick(self):
+        pass

@@ -19,9 +19,9 @@ from src.database.time_database_type import (
     ReminderDataDict,
     StatusEnum,
 )
-from src.pagectrl import PageCtrl
 from src.schedule import Schedule
 from src.todo.dialog_edit import EditTodoDialog
+from src.todo.page_base import BaseTodoPage
 from src.todo.page_today import TodayTodoPage
 from src.todo.todo_type import (
     ReminderInfo,
@@ -58,8 +58,7 @@ class TodoTab(WinBasic):
 
         self._active_page_name: str | None = None
 
-        self._pages: dict[str, PageCtrl] = {}
-        # self._pages_frame: dict[str, tk.Frame] = {}
+        self._pages: dict[str, BaseTodoPage] = {}
 
         tudu_tab = self._app.get_control("tabTodo")
         self._pages["TodayTodo"] = TodayTodoPage(tudu_tab, self, "Today")
@@ -269,6 +268,11 @@ class TodoTab(WinBasic):
         tid = cast(int, kwargs["tid"])
         del self._todos[tid]
         self._todos_db.del_plan(tid)
+
+    def tick(self):
+        if self._active_page_name:
+            page = self._pages[self._active_page_name]
+            page.tick()
 
     @override
     def destroy(self, **kwargs: object):

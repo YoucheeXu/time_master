@@ -50,6 +50,8 @@ class TimeMasterApp(Container):
         self._tab_todo: TodoTab = TodoTab(self._gui, self._schedule)
         self._tab_project: ProjectTab = ProjectTab(self._gui, self._schedule)
 
+        self._schedule.register_tick_handler(self._tab_todo.tick)
+
     def open_user(self, usr_path: str):
         """ _summary_
 

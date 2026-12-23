@@ -4,6 +4,7 @@
     set PYTHONPATH=..\time_master
     uv run .\\src\\schedule.py
 """
+from collections.abc import Callable
 import datetime
 import math
 import time
@@ -40,6 +41,8 @@ class Agenda:
     action: ActTyp = ActTyp.NOACTION
 
 
+TickHandler = Callable[[], None]
+
 class Schedule:
     """_summary_
 
@@ -66,6 +69,8 @@ class Schedule:
         self._event_dirty: bool = False
         self._today_agenda_list: list[Agenda] = []
         self._extra_agenda_list: list[Agenda] = []
+
+        self._tick_handlers: list[TickHandler] = []
 
         self._actionsys: ActionSys = ActionSys()
 
@@ -384,6 +389,13 @@ class Schedule:
                 return agenda
         return None
 
+    def register_tick_handler(self, tick_handler: TickHandler):
+        self._tick_handlers.append(tick_handler)
+
+    def tick(self):
+        for tick_handler in self._tick_handlers:
+            tick_handler()
+
     def exec(self):
         clock = datetime.datetime.now().time()
         while True:
@@ -398,8 +410,9 @@ class Schedule:
                     f" to do {event}")
 
             time.sleep(self._tolerance_sec)
-            now = datetime.datetime.now().time()
+            self.tick()
 
+            now = datetime.datetime.now().time()
             if self._compare_time(clock, now) == 0:
                 po(f"{now.hour:0=2d}:{now.minute:0=2d}:{now.second:0=2d}, It's time to do {event}")
 
