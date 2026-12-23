@@ -2,7 +2,6 @@
 # -*- coding: UTF-8 -*-
 import datetime
 import re
-import warnings
 from dataclasses import dataclass, field
 from enum import IntEnum, auto
 from typing import NamedTuple, TypedDict, TypeVar
@@ -257,112 +256,6 @@ def reminder2str(reminder: ReminderDataDict) -> tuple[str, str]:
                 schedule_str = f"{frequency_text} {duration}m"
 
     return clk_str, schedule_str
-
-def  _parse_frequency(text: str):
-    """ Parse frequency text (e.g., "every 4 weeks") into (every, unit).
-
-    Args:
-        text: Frequency substring (e.g., "every 4 weeks", "every day")
-
-    Returns:
-        Tuple of (every: int, unit: TimeUnit)
-
-    Raises:
-        ValueError: If unit is unrecognized or every is negative
-    """
-    # Regex to match: "every [number] [unit]" or "every [unit]" (implies every=1) or "every[unit]" (implies every=1)
-    freq_pattern = re.compile(r"every\s*(?:(\d+)\s+)?(\w+)", re.IGNORECASE)
-    match = freq_pattern.search(text.lower())
-
-    if not match:
-        s = text.split()[0].upper()
-        if s in DAYTYPE_NAMES:
-            return 1, TimeUnit.DAY
-        else:
-            return 0, TimeUnit.DAY
-
-    every_str, unit_str = match.groups()
-    every = int(every_str) if every_str else 1
-
-    # Validate every (matches reminder2str's every ≥0 rule)
-    if every < 0:
-        raise ValueError(f"Value of 'every' must be >= 0, current value: {every}")
-
-    # Map unit text to enum (handle singular/plural: weeks → week, days → day)
-    unit_raw = unit_str.rstrip("s").upper()
-    # if unit_str_upper not in UNIT_TEXT_TO_ENUM:
-    #     raise ValueError(f"Unrecognized unit '{unit_str}' (allowed: minute/hour/day/week)")
-    unit = TimeUnit[unit_raw]
-
-    return every, unit
-
-def _parse_custom(custom: str, every: int, unit: TimeUnit) -> DayType | list[int]:
-    """ Parse custom text (day type/weekdays) into DayType or list of weekday numbers.
-
-    Args:
-        text: Custom substring (e.g., "workday", "Monday", "Monday, Wednesday")
-        every: Parsed every value (from _parse_frequency)
-        unit: Parsed unit (from _parse_frequency)
-
-    Returns:
-        DayType (for workday/weekend/holiday) or list[int] (weekday numbers 1-7)
-
-    Raises:
-        ValueError: If weekday numbers are invalid (not 1-7) or custom text unrecognized
-        TypeError: If custom type is not supported
-    """
-    if every >= 1:
-        custom_upper = custom.upper().strip()
-        # Case 1: Custom is DayType
-        if unit == TimeUnit.DAY:
-            custom_raw = custom_upper.replace(" ", "")
-            return DayType[custom_raw]
-
-        # Case 2: Custom is weekday names (e.g., "Monday", "Monday, Wednesday")
-        if unit == TimeUnit.WEEK:
-            # Split comma-separated weekdays (e.g., "Monday, Wednesday" → ["monday", "wednesday"])
-            weekday_names = [name.strip() for name in custom_upper.split(",")]
-            if len(weekday_names) == 1:
-                return []
-
-            weekday_nums: list[int] = []
-
-            for name in weekday_names:
-                if name not in WEEKDAY_NAME_TO_NUM:
-                    raise ValueError(f"Unrecognized weekday '{name}' (allowed: {list(WEEKDAY_NAME_TO_NUM.keys())})")
-                num = WEEKDAY_NAME_TO_NUM[name]
-                # Validate weekday number (matches reminder2str's 1-7 rule)
-                if num not in WEEKDAY_MAPPING:
-                    raise ValueError(f"Weekday numbers must be between 1-7, invalid value: {num}")
-                weekday_nums.append(num)
-
-            return weekday_nums
-        else:
-            return [int(x) for x in custom_upper.split(',')]
-    else:
-        return []
-
-def _parse_duration0(text: str) -> int:
-    """Parse duration string into integer minutes.
-
-    Args:
-        text: Duration substring (e.g., "15m", "30m", "1h", "1h30m")
-
-    Returns:
-        Integer duration in minutes
-
-    Raises:
-        ValueError: If duration format is invalid
-    """
-    if not text:
-        return 0
-    _DURATION_RE = re.compile(r"^(?:(\d+)h)?(?:(\d+)m)?$", re.IGNORECASE)
-    match = _DURATION_RE.match(text.strip())
-    if not match or not (match.group(1) or match.group(2)):
-        raise ValueError(f"Invalid duration format '{text}' (expected Xm, Xh, XhYm)")
-    h = int(match.group(1)) if match.group(1) else 0
-    m = int(match.group(2)) if match.group(2) else 0
-    return h * 60 + m
 
 def parse_duration(text: str) -> int:
     """Parse duration string into integer minutes.
