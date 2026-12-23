@@ -286,26 +286,11 @@ class TodayTodoPage(BaseTodoPage):
         # self.save_todos()
         self.render_todo_list()
 
-    @on_message("StartEdit")
-    def on_start_edit(self, **kwargs: object):
-        self._editing_todo_id = cast(int, kwargs["tid"])
-        po(f"start edit tid = {self._editing_todo_id}")
-
-        return True
-
     @on_message("SaveEdit")
     def on_save_edit(self, **kwargs: object):
         tid = cast(int, kwargs["tid"])
         self._editing_todo_id = None
         po(f"save edit tid = {tid}")
-
-        return True
-
-    @on_message("CancelEdit")
-    def on_cancel_edit(self, **kwargs: object):
-        tid = cast(int, kwargs["tid"])
-        self._editing_todo_id = None
-        po(f"cancel edit tid = {tid}")
 
         return True
 

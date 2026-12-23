@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from pygui_simple.winbasic import Container
-from pyutilities_simple.logit import po, pv
+from pyutilities_simple.logit import po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 from src.database.time_database_type import reminder2str, time2str
 from src.roundcheckbutton import RoundCheckbutton
@@ -128,8 +128,6 @@ class TodoItem:
 
         self._editing = True
 
-        _ = self._owner.process_message("StartEdit", tid=self._todo["tid"])
-
         # Create edit entry
         original_width: int = int((400 - 100) / 8)
         new_width: int = int(original_width * (2/3))
@@ -181,11 +179,6 @@ class TodoItem:
 
         self._more_btn.pack_forget()
         self._delete_btn.pack_forget()
-
-        # self._update_text_display()
-        self._update_text_display(self._reminder_str, self._expired)
-
-        _ = self._owner.process_message("CancelEdit", tid=self._todo["tid"])
 
     def _is_reminder_expired(self, todo: Todo) -> bool:
         tududata = todo["data"]
