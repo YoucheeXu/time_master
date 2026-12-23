@@ -347,7 +347,7 @@ class TodayTodoPage(BaseTodoPage):
             assert reminder is not None
             reminder_str = self._get_reminder_str(reminder["data"])
             is_expired = next_reminder_dtime < now
-            self._todo_items[tid]._update_text_display(reminder_str=reminder_str, is_expired=is_expired)
+            self._todo_items[tid].update_text_display(reminder_str=reminder_str, is_expired=is_expired)
 
         # Notify owner
         _ = self.owner.process_message("RecordTodo", tid=tid,

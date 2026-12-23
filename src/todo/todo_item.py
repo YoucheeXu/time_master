@@ -1,11 +1,19 @@
 import tkinter as tk
 from tkinter import messagebox
+from typing import Unpack, cast
 
 from pygui_simple.winbasic import Container
 from pyutilities_simple.logit import po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 from src.roundcheckbutton import RoundCheckbutton
-from src.todo.todo_type import COLORS, FONT_CONFIG, SWIPE_CONFIG, TodoItemData
+from src.todo.todo_type import (
+    COLORS,
+    FONT_CONFIG,
+    SWIPE_CONFIG,
+    TodoItemData,
+    TodoItemDataAttr,
+    TodoItemOptionalData,
+)
 
 
 class TodoItem:
@@ -47,7 +55,47 @@ class TodoItem:
         self._create_divider()
         self._bind_events()
 
-        self._update_text_display(self._todo_item_data["reminder_str"], self._todo_item_data["is_expired"])
+        # Text styling
+        text_color = COLORS["secondary_text"] \
+            if self._todo_item_data["is_completed"] else COLORS["primary_text"]
+        strike: str = "overstrike" if self._todo_item_data["is_completed"] else "normal"
+
+        # Main text frame
+        text_frame: tk.Frame = tk.Frame(self._text_container, bg=COLORS["background"])
+        text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
+
+        # title
+        self._name_label: tk.Label = tk.Label(
+            text_frame, text=self._todo_item_data["name"],
+            font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike),
+            bg=COLORS["background"], fg=text_color, anchor="w", wraplength=280, justify="left"
+        )
+        self._name_label.pack(side="top", fill="x", anchor="w")
+
+        # Note text
+        self._note_label: tk.Label = tk.Label(
+            text_frame, text=self._todo_item_data.get("note", ""),
+            font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
+            bg=COLORS["background"], fg=COLORS["secondary_text"], anchor="w", wraplength=280, justify="left"
+        )
+        if self._todo_item_data.get("note", "").strip():
+            self._note_label.pack(side="top", fill="x", anchor="w", pady=(0, 1))
+        else:
+            self._note_label.pack_forget()
+
+        reminder_color: str = COLORS["danger"] if self._todo_item_data["is_expired"] else COLORS["secondary_text"]
+
+        self._reminder_label: tk.Label = tk.Label(
+            text_frame, text=self._todo_item_data["reminder_str"],
+            font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
+            bg=COLORS["background"], fg=reminder_color, anchor="w", wraplength=280, justify="left"
+        )
+        self._reminder_label.pack(side="top", fill="x", anchor="w")
+
+        # Bind edit events
+        for widget in [text_frame, self._name_label, self._note_label, self._reminder_label]:
+            _ = widget.bind("<Button-1>", self._on_text_click)
+            _ = widget.bind("<B1-Motion>", lambda e: "break")
 
     @property
     def data(self):
@@ -156,16 +204,9 @@ class TodoItem:
         if not new_text:
             new_text = "Unnamed todo"
 
-        # Update data
-        self._todo_item_data["name"] = new_text
-        # self._app.save_todos()
+        self.update_text_display(name=new_text)
 
-        # Refresh display
-        # self._update_text_display()
-        self._update_text_display(self._todo_item_data["reminder_str"], self._todo_item_data["is_expired"])
-        # self._owner.update_stats()
-
-        _ = self._owner.process_message("SaveEdit", tid=self._tid)
+        _ = self._owner.process_message("ModifyTodo", tid=self._tid, name=new_text)
 
     def cancel_edit(self) -> None:
         self._editing = False
@@ -173,57 +214,53 @@ class TodoItem:
         self._more_btn.pack_forget()
         self._delete_btn.pack_forget()
 
-    def _update_text_display(self, reminder_str: str, is_expired: bool = False, is_completed: bool = False):
-        # Clear text container
-        for widget in self._text_container.winfo_children():
-            widget.destroy()
-
-        # Text styling
-        text_color = COLORS["secondary_text"] \
-            if is_completed else COLORS["primary_text"]
-        strike: str = "overstrike" if is_completed else "normal"
-
-        # Main text frame
-        text_frame: tk.Frame = tk.Frame(self._text_container, bg=COLORS["background"])
-        text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
-
-        # title
-        name_label: tk.Label = tk.Label(
-            text_frame, text=self._todo_item_data["name"],
-            font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike),
-            bg=COLORS["background"], fg=text_color, anchor="w", wraplength=280, justify="left"
-        )
-        name_label.pack(side="top", fill="x", anchor="w")
-
-        # Note text
-        note_label: tk.Label = tk.Label(
-            text_frame, text=self._todo_item_data["note"],
-            font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
-            bg=COLORS["background"], fg=COLORS["secondary_text"], anchor="w", wraplength=280, justify="left"
-        )
-        if self._todo_item_data["note"].strip():
-            note_label.pack(side="top", fill="x", anchor="w", pady=(0, 1))
-        else:
-            note_label.pack_forget()
-
-        reminder_color: str = COLORS["danger"] if is_expired else COLORS["secondary_text"]
-
-        reminder_label: tk.Label = tk.Label(
-            text_frame, text=reminder_str,
-            font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
-            bg=COLORS["background"], fg=reminder_color, anchor="w", wraplength=280, justify="left"
-        )
-        reminder_label.pack(side="top", fill="x", anchor="w")
-
-        # Bind edit events
-        for widget in [text_frame, name_label, note_label, reminder_label]:
-            _ = widget.bind("<Button-1>", self._on_text_click)
-            _ = widget.bind("<B1-Motion>", lambda e: "break")
+    # TODO: complete animation
+    def update_text_display(self, **kwargs: Unpack[TodoItemOptionalData]) -> None:
+        for attr in TodoItemDataAttr:
+            if attr in kwargs:
+                new_val = cast(str | bool, kwargs[attr])
+                match attr:
+                    case "name":
+                        assert isinstance(new_val, str)
+                        self._todo_item_data["name"] = new_val
+                        _ = self._name_label.config(text=new_val)
+                    case "note":
+                        assert isinstance(new_val, str)
+                        self._todo_item_data["note"] = new_val
+                        if new_val:
+                            _ = self._note_label.config(text=new_val)
+                            self._note_label.pack(side="top", fill="x", anchor="w", pady=(0, 1))
+                        else:
+                            self._note_label.pack_forget()
+                    case "reminder_str":
+                        assert isinstance(new_val, str)
+                        self._todo_item_data["reminder_str"] = new_val
+                        _ = self._reminder_label.config(text=new_val)
+                    case "is_expired":
+                        is_expired = cast(bool, new_val)
+                        self._todo_item_data["is_expired"] = is_expired
+                        reminder_color: str = COLORS["danger"] if is_expired else COLORS["secondary_text"]
+                        _ = self._reminder_label.config(fg=reminder_color)
+                    case "is_completed":
+                        is_completed = cast(bool, new_val)
+                        self._todo_item_data["is_completed"] = is_completed
+                        text_color = COLORS["secondary_text"] \
+                            if is_completed else COLORS["primary_text"]
+                        strike: str = "overstrike" if is_completed else "normal"
+                        _ = self._name_label.config(
+                            font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike), fg=text_color)
+                        _ = self._note_label.config(
+                            font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike))
+                        _ = self._reminder_label.config(
+                            font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike))
+                    case _:
+                        raise KeyError(f"There is no {attr} in \
+                            #{self._tid} item {self._todo_item_data['name']}")
 
     def _on_toggle_completed(self) -> None:
         self.cancel_edit()
 
-        self._update_text_display(self._todo_item_data["reminder_str"], self._todo_item_data["is_expired"], True)
+        self.update_text_display(is_completed=True)
 
         # Notify to owner
         _ = self._owner.process_message("CompleteTodo", todo=self._todo_item_data)
