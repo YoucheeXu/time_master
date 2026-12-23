@@ -285,10 +285,3 @@ class TodoItem:
         _ = self._owner.process_message("OpenEditTodoDlg",
                 mousepos=[x,y], tid=self._tid, owner=self._owner)
         # pv(self._todo_dict)
-
-    # TODO
-    def tick(self) -> None:
-        # calc status
-        pass
-        # self._checkbox.set_checked(updated_data["status"] == StatusEnum.COMPLETED)
-        # self._update_text_display()

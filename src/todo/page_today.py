@@ -172,10 +172,16 @@ class TodayTodoPage(BaseTodoPage):
         return reminder_str
 
     # TODO:
+    @override
     def tick(self) -> None:
-        # Update todo in list
-        for tudu_item in self._todo_items.values():
-            tudu_item.tick()
+        now = datetime.datetime.now()
+        for tid, tudu_item in self._todo_items.items():
+            tudu_item_data = tudu_item.data
+            old_is_expired = tudu_item_data["is_expired"]
+            if next_reminder_dtime := self._todos_data[tid]["next_reminder_dtime"]:
+                tudu_item_data["is_expired"] = next_reminder_dtime < now
+                if old_is_expired != tudu_item_data["is_expired"]:
+                    self._todo_items[tid].update_text_display(is_expired=True)
 
     @override
     def _on_global_click(self, **kwargs: object):
