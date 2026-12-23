@@ -4,7 +4,7 @@ from tkinter import messagebox
 from typing import TypedDict, cast, override
 
 from pygui_simple.winbasic import Widget, WinBasic, on_message
-from pyutilities_simple.logit import po
+from pyutilities_simple.logit import pe, po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 from src.database.time_database_type import (
     DayType,
@@ -12,6 +12,8 @@ from src.database.time_database_type import (
     StatusEnum,
     TimeUnit,
     default_plan_data,
+    reminder2str,
+    time2str,
 )
 from src.todo.page_base import BaseTodoPage
 from src.todo.todo_type import (
@@ -83,15 +85,15 @@ class TodayTodoPage(BaseTodoPage):
 
     @override
     def get_todo_group(self, todo_data: TodoData):
-        for reminder_info in todo_data["reminder_infos"]:
-            if not reminder_info["completed"]:
-                reminder_time = reminder_info["clock_time"]
-                if TIME_GROUPS["Morning"]["start"] <= reminder_time < TIME_GROUPS["Morning"]["end"]:
-                    return "Morning"
-                elif TIME_GROUPS["Afternoon"]["start"] <= reminder_time < TIME_GROUPS["Afternoon"]["end"]:
-                    return "Afternoon"
-                else:
-                    return "Evening"
+        next_reminder_dtime = todo_data["next_reminder_dtime"]
+        if next_reminder_dtime:
+            reminder_time = next_reminder_dtime.time()
+            if TIME_GROUPS["Morning"]["start"] <= reminder_time < TIME_GROUPS["Morning"]["end"]:
+                return "Morning"
+            elif TIME_GROUPS["Afternoon"]["start"] <= reminder_time < TIME_GROUPS["Afternoon"]["end"]:
+                return "Afternoon"
+            else:
+                return "Evening"
         return "No reminder"
 
     def get_stats_text(self) -> str:
@@ -128,14 +130,13 @@ class TodayTodoPage(BaseTodoPage):
         plan_data["reminders"][eid] = reminder_data
 
         new_todo: TodoData = {
-            "name": plan_data['name'],
-            "note": plan_data['note'],
-            "tags": plan_data['tags'],
-            "fid": plan_data['fid'],
+            "name": plan_data["name"],
+            "note": plan_data["note"],
+            "tags": plan_data["tags"],
+            "fid": plan_data["fid"],
             "status": plan_data["status"],
-            "reminder_id": 0,
-            "reminder": reminder_data,
-            "reminder_infos": []
+            "reminder": None,
+            "next_reminder_dtime": None
         }
 
         tid = cast(int, self.owner.process_message("NewTodo",
@@ -159,6 +160,16 @@ class TodayTodoPage(BaseTodoPage):
         _ = self.owner.process_message("DeleteTodo", tid=todo_id)
         self.render_todo_list()
         # self.update_stats()
+
+    def _get_reminder_str(self, reminder_data: ReminderDataDict | None):
+        if reminder_data:
+            reminder_time = reminder_data["clk_time"]
+            clock_str= time2str(reminder_time)
+            cyc_str, _ = reminder2str(reminder_data)
+            reminder_str = f"Remind: {clock_str} 🔁 {cyc_str[:-5]} "
+        else:
+            reminder_str = "No reminder"
+        return reminder_str
 
     # TODO:
     def tick(self) -> None:
@@ -313,37 +324,43 @@ class TodayTodoPage(BaseTodoPage):
     @on_message("CompleteTodo")
     def on_complete_todo(self, **kwargs: object):
         tudu = cast(Todo, kwargs["todo"])
-        todo_data = tudu["data"]
-        now = datetime.datetime.now()
-        reminder_idx = tudu["reminder_idx"]
-        reminder_info = todo_data["reminder_infos"][reminder_idx]
-
-        # Mark complete
         tid = tudu["tid"]
-        self._todos_data[tid]["reminder_infos"][reminder_idx]["completed"] = True
-
-        # Notify owner
-        clock_time = reminder_info["clock_time"]
-        reminder_dtime = datetime.datetime.combine(tudu["day"], clock_time)
-        duration = int(reminder_dtime.timestamp())
-        _ = self.owner.process_message("RecordTodo", id=tudu["tid"],
-            strt_dtime=now, duration=duration)
+        tudu_data = tudu["data"]
+        reminder = tudu_data["reminder"]
+        now = datetime.datetime.now()
+        today = now.date()
 
         # Next reminder
-        reminder_idx = -1
-        now = datetime.datetime.now()
-        reminder_infos = todo_data["reminder_infos"]
-        for idx in range(tudu["reminder_idx"] + 1, len(reminder_infos)):
-            if not reminder_infos[idx]["completed"]:
-                clock_time = reminder_infos[idx]["clock_time"]
-                reminder_dtime = datetime.datetime.combine(tudu["day"], clock_time)
-                if reminder_dtime >= now:
-                    reminder_idx = idx
-                    break
+        if reminder:
+            eid = reminder["eid"]
+            next_reminder_dtime = cast(datetime.datetime | None,
+                self.owner.process_message("GetNextReminderDtime",
+                    eid=eid, from_dtime=tudu_data["next_reminder_dtime"]))
+        else:
+            next_reminder_dtime = None
 
-        if reminder_idx == -1:
+        # Mark complete, update item
+        if not next_reminder_dtime:
+            tudu_data["status"] = StatusEnum.COMPLETED
+            del self._todo_items[tid]
+        else:
+            assert reminder is not None
+            reminder_str = self._get_reminder_str(reminder["data"])
+            is_expired = next_reminder_dtime < now
+            self._todo_items[tid]._update_text_display(reminder_str=reminder_str, is_expired=is_expired)
+
+        # Notify owner
+        _ = self.owner.process_message("RecordTodo", tid=tid,
+            strt_dtime=now, status=tudu_data["status"])
+
+        # update self
+        if not next_reminder_dtime:
             del self._todos_data[tid]
-
-        self.refresh()
+        else:
+            if next_reminder_dtime.date() != today:
+                del self._todos_data[tid]
+            else:
+                self._todos_data[tid] = tudu_data
+        self.render_todo_list()
 
         return True

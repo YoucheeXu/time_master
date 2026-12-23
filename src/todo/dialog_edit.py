@@ -17,6 +17,7 @@ from pyutilities_simple.logit import po, pv  # pyright: ignore[reportUnusedImpor
 from src.database.time_database_type import (
     TimeUnit,
     date2str,
+    default_reminder_data,
     str2date,
     str2time,
     time2str,
@@ -44,9 +45,15 @@ class EditTodoDialog(tkDialogCtrl):
 
         self._repeatcycledlg_cfg: et.Element = owner.read_customctrlcfg("resources\\RepeatCycleDlg.xml")
 
+    @property
+    def todo(self):
+        assert self._todo is not None
+        return self._todo
+
     @override
     def _beforego(self, **kwargs: object):
-        self._todo = cast(Todo, kwargs["todo"])
+        tid = cast(int, kwargs["tid"])
+        self._todo = cast(Todo, self.owner.process_message("GetTodo", tid=tid))
         self._todo_old = deepcopy(self._todo)
 
         tudu_data = self._todo["data"]
@@ -55,18 +62,14 @@ class EditTodoDialog(tkDialogCtrl):
         entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
         entry_note.set_text(tudu_data["note"])
 
-        if tudu_data["reminder_id"] > 0:
-            reminder_info = tudu_data["reminder_infos"][self._todo["reminder_idx"]]
-
-            reminder_date = self._todo["day"]
+        if next_reminder_dtime := tudu_data["next_reminder_dtime"]:
             lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
-            lbl_date.set_text(date2str(reminder_date))
+            lbl_date.set_text(date2str(next_reminder_dtime.date()))
             sls_date = cast(SlideSwitchCtrl, self.get_control("slsDateEditTodo"))
             sls_date.set_state(True, False)
 
-            reminder_time = reminder_info["clock_time"]
             lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
-            lbl_time.set_text(time2str(reminder_time))
+            lbl_time.set_text(time2str(next_reminder_dtime.time()))
             sls_time = cast(SlideSwitchCtrl, self.get_control("slsTimeEditTodo"))
             sls_time.set_state(True, False)
 
@@ -87,10 +90,9 @@ class EditTodoDialog(tkDialogCtrl):
 
     @override
     def _confirm(self, **kwargs: object):
-        assert self._todo is not None
         assert self._todo_old is not None
 
-        tudu_data = self._todo["data"]
+        tudu_data = self.todo["data"]
         entry_name = cast(EntryCtrl, self.get_control("txtNameEditTodo"))
         tudu_data["name"] = entry_name.get_text()
         entry_note = cast(EntryCtrl, self.get_control("txtNoteEditTodo"))
@@ -98,19 +100,32 @@ class EditTodoDialog(tkDialogCtrl):
 
         lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
         date_str = lbl_date.get_text()
-        date = str2date(date_str)
+        new_date = str2date(date_str)
 
         lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
         time_str = lbl_time.get_text()
-        time = str2time(time_str)
+        new_time = str2time(time_str)
 
-        if date or time:
-            reminder = tudu_data["reminder"]
-            assert reminder is not None
-            reminder["clk_time"] = time
-            date = date if date else datetime.datetime.now().date()
-            time = time if time else datetime.time(9, 0)
-            reminder["cycbgn_dtime"] = datetime.datetime.combine(date, time)
+        reminder = self.todo["data"]["reminder"]
+        if reminder:
+            reminder_data = reminder["data"]
+        else:
+            reminder_data = default_reminder_data()
+            self.todo["data"]["reminder"] = {
+                "eid": 0,
+                "data": reminder_data
+            }
+
+        if new_date and new_time:
+            reminder_data['clk_time'] = new_time
+            reminder_data["cycbgn_dtime"] = datetime.datetime.combine(new_date, new_time)
+        elif new_date:
+            reminder_data['clk_time'] = None
+            reminder_data["cycbgn_dtime"] = datetime.datetime.combine(new_date, datetime.time(0, 0, 0))
+        elif (not new_date) and (not new_time):
+            reminder_data = default_reminder_data()
+        else:
+            raise RuntimeError(f"error date: {new_date}, time: {new_time}")
 
         # pv(self._todo_dict["reminder"])
 
@@ -146,11 +161,10 @@ class EditTodoDialog(tkDialogCtrl):
 
     @on_message("cadDateEditTodo")
     def on_select_date(self, **kwargs: object):
+        new_date = cast(datetime.date, kwargs['val'])
+
+        date_text = date2str(new_date)
         lbl_date = cast(LabelCtrl, self.get_control("lblSelDateEditTodo"))
-        date = cast(datetime.date, kwargs['val'])
-        # date_text = f"{date.year}年{date.month:02d}月{date.day:02d}日"
-        # date_text = date.strftime("%B %d, %Y\t%A")
-        date_text = date2str(date)
         lbl_date.set_text(date_text)
 
         return True
@@ -179,17 +193,11 @@ class EditTodoDialog(tkDialogCtrl):
 
     @on_message("tspTimeEditTodo")
     def on_select_time(self, **kwargs: object):
-        assert self._todo is not None
-        lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
-        time = cast(datetime.time, kwargs['val'])
-        # time_text = time.strftime("%H:%M")
-        time_text = time2str(time)
-        lbl_time.set_text(time_text)
+        new_time = cast(datetime.time, kwargs['val'])
 
-        reminder = self._todo["data"]["reminder"]
-        assert reminder is not None
-        # reminder["clk_time"] = datetime.datetime.strptime(lbl_time.get_text(), "%H:%M").time()
-        reminder["clk_time"] = str2time(lbl_time.get_text())
+        time_text = time2str(new_time)
+        lbl_time = cast(LabelCtrl, self.get_control("lblSelTimeEditTodo"))
+        lbl_time.set_text(time_text)
 
         return True
 
@@ -214,7 +222,8 @@ class EditTodoDialog(tkDialogCtrl):
 
         reminder = self._todo["data"]["reminder"]
         assert reminder is not None
-        reminder["every"] = cast(int, kwargs["every"])
-        reminder["unit"] = cast(TimeUnit, kwargs["frq"])
+        reminder_data= reminder["data"]
+        reminder_data["every"] = cast(int, kwargs["every"])
+        reminder_data["unit"] = cast(TimeUnit, kwargs["frq"])
 
         return True

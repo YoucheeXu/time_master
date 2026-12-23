@@ -1,7 +1,7 @@
 import datetime
 from typing import TypedDict
 
-from src.database.time_database_type import ReminderDataDict, StatusEnum
+from src.database.time_database_type import Reminder, ReminderDataDict, StatusEnum
 
 # --------------------------
 # Type Definitions & Config
@@ -45,9 +45,6 @@ REPEAT_OPTIONS: list[str] = [
     "No repeat", "Every day", "Every week", "Every month", "Every year"
 ]
 
-class ReminderInfo(TypedDict):
-    clock_time: datetime.time
-    completed: bool
 
 class TodoData(TypedDict):
     name: str
@@ -55,14 +52,44 @@ class TodoData(TypedDict):
     tags: list[str]
     fid: int
     status: StatusEnum
-    reminder_id: int
-    reminder: ReminderDataDict
-    reminder_infos: list[ReminderInfo]
+    reminder: Reminder | None
+    next_reminder_dtime: datetime.datetime | None
 
-type TodosDict = dict[int, TodoData]
+def default_todo_data() -> TodoData:
+    """ Independent factory function to return default PlanDataDict values.
+    Replaces the inline lambda for better maintainability and testability.
+
+    Returns:
+        PlanDataDict: Default data structure for Plan.data field
+    """
+    return {
+        "name": "",
+        "note": "",
+        "tags": [],
+        "fid": -1,
+        "status": StatusEnum.ONGOING,
+        "reminder": None,
+        "next_reminder_dtime": None,
+    }
 
 class Todo(TypedDict):
     tid: int
     data: TodoData
-    day: datetime.date
-    reminder_idx: int
+
+
+class TodoItemData(TypedDict):
+    name: str
+    note: str
+    reminder_str: str
+    is_expired: bool
+    is_completed: bool
+
+
+class TodoItemOptionalData(TypedDict, total=False):
+    name: str
+    note: str
+    reminder_str: str
+    is_expired: bool
+    is_completed: bool
+
+TodoItemDataAttr = list(TodoItemOptionalData.__annotations__.keys())

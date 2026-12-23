@@ -1,27 +1,23 @@
-import datetime
 import tkinter as tk
 from tkinter import messagebox
 
 from pygui_simple.winbasic import Container
 from pyutilities_simple.logit import po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
-from src.database.time_database_type import reminder2str, time2str
 from src.roundcheckbutton import RoundCheckbutton
-from src.todo.todo_type import COLORS, FONT_CONFIG, SWIPE_CONFIG, Todo
+from src.todo.todo_type import COLORS, FONT_CONFIG, SWIPE_CONFIG, TodoItemData
 
 
 class TodoItem:
     def __init__(
-        self, parent: tk.Frame, todo: Todo, owner: Container, *,
+        self, parent: tk.Frame, tid: int, todo_item_data: TodoItemData, owner: Container, *,
             width: int = 390, show_divider: bool = True) -> None:
         self._parent: tk.Frame = parent
         self._owner: Container = owner
         self._show_divider: bool = show_divider
 
-        self._todo: Todo = todo
-
-        self._reminder_str: str = ""
-        self._expired: bool = False
+        self._tid: int = tid
+        self._todo_item_data: TodoItemData = todo_item_data
 
         # Core UI containers
         self._wrapper: tk.Frame = tk.Frame(
@@ -51,18 +47,15 @@ class TodoItem:
         self._create_divider()
         self._bind_events()
 
-        self._expired = self._is_reminder_expired(self._todo)
-        self._reminder_str = self._get_reminder_str(self._todo)
-        self._update_text_display(self._reminder_str, self._expired)
+        self._update_text_display(self._todo_item_data["reminder_str"], self._todo_item_data["is_expired"])
 
     @property
-    def todo(self):
-        return self._todo
+    def data(self):
+        return self._todo_item_data
 
-    @todo.setter
-    def todo(self, val: Todo):
-        self._todo = val
-        pv(self._todo)
+    @data.setter
+    def data(self, val: TodoItemData):
+        self._todo_item_data = val
 
     def _create_left_area(self) -> None:
         self._left_area: tk.Frame = tk.Frame(
@@ -138,7 +131,7 @@ class TodoItem:
             highlightthickness=1, highlightcolor=COLORS["accent"], width=new_width
         )
         self._edit_entry.pack(side="left", fill="x", expand=False, padx=5, pady=10)
-        self._edit_entry.insert(0, self._todo["data"]["name"])
+        self._edit_entry.insert(0, self._todo_item_data["name"])
         self._edit_entry.select_range(0, tk.END)
         self._edit_entry.focus_force()
 
@@ -164,32 +157,21 @@ class TodoItem:
             new_text = "Unnamed todo"
 
         # Update data
-        self._todo["data"]["name"] = new_text
+        self._todo_item_data["name"] = new_text
         # self._app.save_todos()
 
         # Refresh display
         # self._update_text_display()
-        self._update_text_display(self._reminder_str, self._expired)
+        self._update_text_display(self._todo_item_data["reminder_str"], self._todo_item_data["is_expired"])
         # self._owner.update_stats()
 
-        _ = self._owner.process_message("SaveEdit", tid=self._todo["tid"])
+        _ = self._owner.process_message("SaveEdit", tid=self._tid)
 
     def cancel_edit(self) -> None:
         self._editing = False
 
         self._more_btn.pack_forget()
         self._delete_btn.pack_forget()
-
-    def _is_reminder_expired(self, todo: Todo) -> bool:
-        tududata = todo["data"]
-        if tududata["reminder_id"] <= 0:
-            return False
-
-        reminder_info = tududata["reminder_infos"][todo["reminder_idx"]]
-        reminder_time = reminder_info["clock_time"]
-        reminder_dtime = datetime.datetime.combine(todo["day"], reminder_time)
-
-        return reminder_dtime < datetime.datetime.now()
 
     def _update_text_display(self, reminder_str: str, is_expired: bool = False, is_completed: bool = False):
         # Clear text container
@@ -207,7 +189,7 @@ class TodoItem:
 
         # title
         name_label: tk.Label = tk.Label(
-            text_frame, text=self._todo["data"]["name"],
+            text_frame, text=self._todo_item_data["name"],
             font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike),
             bg=COLORS["background"], fg=text_color, anchor="w", wraplength=280, justify="left"
         )
@@ -215,11 +197,11 @@ class TodoItem:
 
         # Note text
         note_label: tk.Label = tk.Label(
-            text_frame, text=self._todo.get("note", ""),
+            text_frame, text=self._todo_item_data["note"],
             font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
             bg=COLORS["background"], fg=COLORS["secondary_text"], anchor="w", wraplength=280, justify="left"
         )
-        if self._todo.get("note", "").strip():
+        if self._todo_item_data["note"].strip():
             note_label.pack(side="top", fill="x", anchor="w", pady=(0, 1))
         else:
             note_label.pack_forget()
@@ -238,38 +220,13 @@ class TodoItem:
             _ = widget.bind("<Button-1>", self._on_text_click)
             _ = widget.bind("<B1-Motion>", lambda e: "break")
 
-    def _get_reminder_str(self, todo: Todo):
-        if todo["data"]["reminder_id"] !=0 :
-            reminder_info = todo["data"]["reminder_infos"][todo["reminder_idx"]]
-            reminder_time = reminder_info["clock_time"]
-            clock_str= time2str(reminder_time)
-            cyc_str, _ = reminder2str(todo["data"]["reminder"])
-            reminder_str = f"Remind: {clock_str} 🔁 {cyc_str[:-5]}"
-        else:
-            reminder_str = "No reminder"
-        return reminder_str
-
     def _on_toggle_completed(self) -> None:
-        # if self._owner._editing_todo_id == self._todo_dict["tid"]:
-        #     self.cancel_edit()
         self.cancel_edit()
 
-        reminder_idx = self._todo["reminder_idx"]
-        tudu_data = self._todo["data"]
-        tudu_data["reminder_infos"][reminder_idx]["completed"] = True
-
-        self._update_text_display(self._reminder_str, self._expired, True)
+        self._update_text_display(self._todo_item_data["reminder_str"], self._todo_item_data["is_expired"], True)
 
         # Notify to owner
-        _ = self._owner.process_message("CompleteTodo", todo=self._todo)
-
-        # if self._todo["reminder_idx"] == -1:
-        #     # _ = self._owner.process_message("CompleteTodo", todo=self._todo)
-        #     pass
-        # else:
-        #     self._expired = self._is_reminder_expired(self._todo)
-        #     self._reminder_str = self._get_reminder_str(self._todo)
-        #     self._update_text_display(self._reminder_str, self._expired)
+        _ = self._owner.process_message("CompleteTodo", todo=self._todo_item_data)
 
     def delete(self) -> None:
         # Confirm deletion in edit mode
@@ -283,12 +240,13 @@ class TodoItem:
         if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
             return
 
-        _ = self._owner.process_message("DeleteTodo", tid=self._todo["tid"])
+        _ = self._owner.process_message("DeleteTodo", tid=self._tid)
 
     def _on_open_detail(self, x: int, y: int) -> None:
         if self._editing:
             self.cancel_edit()
-        _ = self._owner.process_message("OpenEditTodoDlg", mousepos=[x,y], todo=self._todo)
+        _ = self._owner.process_message("OpenEditTodoDlg",
+                mousepos=[x,y], tid=self._tid, owner=self._owner)
         # pv(self._todo_dict)
 
     # TODO
