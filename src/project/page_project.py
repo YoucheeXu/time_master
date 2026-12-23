@@ -221,7 +221,7 @@ class ProjectPage(PageCtrl):
         """ Navigate back
         """
         if self._pid != -1:
-            project = cast(Project, self.owner.process_message("GetFather", pid=self._pid))
+            project = cast(Project, self.owner.process_message("GetFatherProject", pid=self._pid))
             self._project_data = project["data"]
             self._pid = project["pid"]
 

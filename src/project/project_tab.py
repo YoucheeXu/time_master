@@ -222,7 +222,7 @@ class ProjectTab(WinBasic):
 
         return project_data
 
-    @on_message("GetFather")
+    @on_message("GetFatherProject")
     def on_get_father(self, **kwargs: object):
         pid = cast(int, kwargs["pid"])
         plan_data = self._projects_db.get_plandata(pid)
