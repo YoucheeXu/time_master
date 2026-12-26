@@ -1,12 +1,14 @@
+import datetime
 import tkinter as tk
 from abc import ABCMeta, abstractmethod
 from typing import cast, override
 
 from pygui_simple.winbasic import Widget, WinBasic
 
+from src.database.time_database_type import ReminderDataDict, reminder2str, time2str
 from src.pagectrl import PageCtrl
 from src.todo.todo_item import TodoItem
-from src.todo.todo_type import COLORS, FONT_CONFIG, Todo, TodoData
+from src.todo.todo_type import COLORS, FONT_CONFIG, Todo, TodoData, TodoItemData
 
 
 class BaseTodoPage(PageCtrl, metaclass=ABCMeta):
@@ -66,6 +68,16 @@ class BaseTodoPage(PageCtrl, metaclass=ABCMeta):
 
         return grouped_todos
 
+    def _get_reminder_str(self, reminder_data: ReminderDataDict | None):
+        if reminder_data:
+            reminder_time = reminder_data["clk_time"]
+            clock_str= time2str(reminder_time)
+            cyc_str, _ = reminder2str(reminder_data)
+            reminder_str = f"Remind: {clock_str} 🔁 {cyc_str[:-5]} "
+        else:
+            reminder_str = "No reminder"
+        return reminder_str
+
     def render_todo_list(self) -> None:
         # Clear existing items
         for widget in self._todos_container.winfo_children():
@@ -91,10 +103,25 @@ class BaseTodoPage(PageCtrl, metaclass=ABCMeta):
             # Group title
             _ = self.create_group_title(group_key)
 
+            now = datetime.datetime.now()
             for idx, todo in enumerate(tudus_in_group):
                 show_divider = (idx < len(tudus_in_group) - 1)
+                tudu_data = todo["data"]
+                next_reminder_dtime = tudu_data["next_reminder_dtime"]
+                reminder_str = "No reminder"
+                if reminder := tudu_data["reminder"]:
+                    reminder_data = reminder["data"]
+                    if reminder["eid"]:
+                        reminder_str = self._get_reminder_str(reminder_data)
+                tudu_item_data: TodoItemData = {
+                    "name": tudu_data["name"],
+                    "note": tudu_data["note"],
+                    "reminder_str": reminder_str,
+                    "is_expired": False if not next_reminder_dtime else next_reminder_dtime < now,
+                    "is_completed": False,
+                }
                 tudu_item = TodoItem(self._todos_container,
-                    todo, self, width=self._width, show_divider=show_divider)
+                    todo["tid"], tudu_item_data, self, width=self._width, show_divider=show_divider)
                 self._todo_items[todo["tid"]] = tudu_item
 
         # Update scroll region

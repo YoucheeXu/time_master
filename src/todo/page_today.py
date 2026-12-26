@@ -161,16 +161,6 @@ class TodayTodoPage(BaseTodoPage):
         self.render_todo_list()
         # self.update_stats()
 
-    def _get_reminder_str(self, reminder_data: ReminderDataDict | None):
-        if reminder_data:
-            reminder_time = reminder_data["clk_time"]
-            clock_str= time2str(reminder_time)
-            cyc_str, _ = reminder2str(reminder_data)
-            reminder_str = f"Remind: {clock_str} 🔁 {cyc_str[:-5]} "
-        else:
-            reminder_str = "No reminder"
-        return reminder_str
-
     # TODO:
     @override
     def tick(self) -> None:
