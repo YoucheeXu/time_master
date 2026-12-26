@@ -164,9 +164,12 @@ class TodoTab(WinBasic):
         for tid, tudu_data in self._todos.items():
             if reminder := tudu_data["reminder"]:
                 eid = reminder["eid"]
-                next_reminder_dtime = self._schedule.next_reminder(eid)
-                tudu_data["next_reminder_dtime"] = next_reminder_dtime
-                if next_reminder_dtime and next_reminder_dtime.date() == today:
+                if eid:
+                    next_reminder_dtime = self._schedule.next_reminder(eid)
+                    tudu_data["next_reminder_dtime"] = next_reminder_dtime
+                    if next_reminder_dtime and next_reminder_dtime.date() == today:
+                        tudus[tid] = tudu_data
+                else:
                     tudus[tid] = tudu_data
             else:
                 tudus[tid] = tudu_data
