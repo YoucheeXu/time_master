@@ -166,17 +166,18 @@ class TodoTab(WinBasic):
         now = datetime.datetime.now()
         today = now.date()
         for tid, tudu_data in self._todos.items():
-            if reminder := tudu_data["reminder"]:
-                eid = reminder["eid"]
-                if eid:
-                    next_reminder_dtime = self._schedule.next_reminder(eid)
-                    tudu_data["next_reminder_dtime"] = next_reminder_dtime
-                    if next_reminder_dtime and next_reminder_dtime.date() == today:
+            if tudu_data["status"] != StatusEnum.COMPLETED:
+                if reminder := tudu_data["reminder"]:
+                    eid = reminder["eid"]
+                    if eid:
+                        next_reminder_dtime = self._schedule.next_reminder(eid)
+                        tudu_data["next_reminder_dtime"] = next_reminder_dtime
+                        if next_reminder_dtime and next_reminder_dtime.date() == today:
+                            tudus[tid] = tudu_data
+                    else:
                         tudus[tid] = tudu_data
                 else:
                     tudus[tid] = tudu_data
-            else:
-                tudus[tid] = tudu_data
 
         self._show_page("TodayTodo", todos=tudus)
 
