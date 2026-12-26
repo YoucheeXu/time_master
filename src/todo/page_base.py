@@ -5,7 +5,12 @@ from typing import cast, override
 
 from pygui_simple.winbasic import Widget, WinBasic
 
-from src.database.time_database_type import ReminderDataDict, reminder2str, time2str
+from src.database.time_database_type import (
+    ReminderDataDict,
+    StatusEnum,
+    reminder2str,
+    time2str,
+)
 from src.pagectrl import PageCtrl
 from src.todo.todo_item import TodoItem
 from src.todo.todo_type import COLORS, FONT_CONFIG, Todo, TodoData, TodoItemData
@@ -118,7 +123,7 @@ class BaseTodoPage(PageCtrl, metaclass=ABCMeta):
                     "note": tudu_data["note"],
                     "reminder_str": reminder_str,
                     "is_expired": False if not next_reminder_dtime else next_reminder_dtime < now,
-                    "is_completed": False,
+                    "is_completed": tudu_data['status'] == StatusEnum.COMPLETED,
                 }
                 tudu_item = TodoItem(self._todos_container,
                     todo["tid"], tudu_item_data, self, width=self._width, show_divider=show_divider)
