@@ -55,10 +55,14 @@ class TodoItem:
         self._create_divider()
         self._bind_events()
 
+        is_completed = self._todo_item_data["is_completed"]
+
+        self._checkbox.select(is_completed)
+
         # Text styling
         text_color = COLORS["secondary_text"] \
-            if self._todo_item_data["is_completed"] else COLORS["primary_text"]
-        strike: str = "overstrike" if self._todo_item_data["is_completed"] else "normal"
+            if is_completed else COLORS["primary_text"]
+        strike: str = "overstrike" if is_completed else "normal"
 
         # Main text frame
         self._text_frame: tk.Frame = tk.Frame(self._text_container, bg=COLORS["background"])
