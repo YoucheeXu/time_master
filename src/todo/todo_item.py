@@ -201,16 +201,17 @@ class TodoItem:
         self._more_btn.pack_forget()
         self._delete_btn.pack_forget()
 
-        new_text: str = self._edit_entry.get().strip()
-        if not new_text:
-            new_text = "Unnamed todo"
+        new_name: str = self._edit_entry.get().strip()
+        if not new_name:
+            new_name = "Unnamed todo"
 
         self._edit_entry.destroy()
         self._text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
 
-        self.update_text_display(name=new_text)
-
-        _ = self._owner.process_message("ModifyTodo", tid=self._tid, name=new_text)
+        old_name = self._todo_item_data["name"]
+        if new_name != old_name:
+            self.update_text_display(name=new_name)
+            _ = self._owner.process_message("ModifyTodo", tid=self._tid, name=new_name)
 
     def cancel_edit(self) -> None:
         self._editing = False
@@ -270,14 +271,6 @@ class TodoItem:
 
         # Notify to owner
         _ = self._owner.process_message("CompleteTodo", todo=self._todo_item_data)
-
-    def delete(self) -> None:
-        # Confirm deletion in edit mode
-        if self._edit_mode and not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
-            return
-
-        # Notify to owner
-        # self._owner.delete_todo_by_id(self._todo_dict["tid"])
 
     def _on_delete_todo(self):
         if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
