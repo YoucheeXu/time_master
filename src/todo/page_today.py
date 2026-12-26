@@ -1,19 +1,18 @@
 import datetime
 import tkinter as tk
 from tkinter import messagebox
-from typing import TypedDict, cast, override
+from typing import TypedDict, Unpack, cast, override
 
 from pygui_simple.winbasic import Widget, WinBasic, on_message
 from pyutilities_simple.logit import pe, po, pv  # pyright: ignore[reportUnusedImport]  # noqa: F401
 
 from src.database.time_database_type import (
     DayType,
+    Reminder,
     ReminderDataDict,
     StatusEnum,
     TimeUnit,
     default_plan_data,
-    reminder2str,
-    time2str,
 )
 from src.todo.page_base import BaseTodoPage
 from src.todo.todo_type import (
@@ -22,6 +21,8 @@ from src.todo.todo_type import (
     SWIPE_CONFIG,
     Todo,
     TodoData,
+    TodoDataAttr,
+    TodoOptionalData,
 )
 
 
@@ -279,22 +280,60 @@ class TodayTodoPage(BaseTodoPage):
         # self.save_todos()
         self.render_todo_list()
 
-    @on_message("SaveEdit")
-    def on_save_edit(self, **kwargs: object):
-        tid = cast(int, kwargs["tid"])
-        self._editing_todo_id = None
-        po(f"save edit tid = {tid}")
+    @on_message("ModifyTodo")   # come from TodoItem or EditTodoDialog
+    def on_modify_todo(self, tid: int, **kwargs: Unpack[TodoOptionalData]):
+        tudu_data = self._todos_data[tid]
+        for attr in TodoDataAttr:
+            if attr in kwargs:
+                new_val = \
+                    cast(str | list[str] | int | Reminder | datetime.datetime | None, kwargs[attr])
+                match attr:
+                    case "note":
+                        new_note = cast(str, new_val)
+                        tudu_data["note"] = new_note
+                        self._todo_items[tid].update_text_display(note=new_note)
+                    case "name" | "tags" | "fid":
+                        tudu_data[attr] = new_val  # pyright: ignore[reportGeneralTypeIssues]
+                    case "reminder":
+                        new_reminder = cast(Reminder | None, new_val)
+                        old_reminder = tudu_data["reminder"]
+                        tudu_data["reminder"] = new_reminder
+                        if new_reminder:
+                            eid = new_reminder["eid"]
+                            old_eid = old_reminder["eid"] if old_reminder else 0
+                            if eid:
+                                if old_eid:
+                                    assert eid == old_eid
+                                    _ = self.owner.process_message("ModifyTodoReminder",
+                                        tid=tid, eid=eid, reminder_data=new_reminder["data"])
+                                else:
+                                    _ = self.owner.process_message("AddTodoReminder",
+                                        tid=tid, eid=eid, reminder_data=new_reminder["data"])
 
-        return True
+                                next_reminder_dtime = cast(datetime.datetime | None,
+                                    self.owner.process_message("GetNextReminderDtime", eid=eid))
+                                if next_reminder_dtime:
+                                    now = datetime.datetime.now()
+                                    today = now.date()
+                                    if next_reminder_dtime.date() == today:
+                                        reminder_str = \
+                                            self._get_reminder_str(new_reminder["data"])
+                                        is_expired = next_reminder_dtime < now
+                                        self._todo_items[tid].update_text_display(reminder_str = reminder_str,
+                                            is_expired=is_expired)
+                                    else:
+                                        del self._todos_data[tid]
+                            else:
+                                if old_eid:
+                                    _ = self.owner.process_message("DelTodoReminder",
+                                        tid=tid, eid=eid)
+                                tudu_data["reminder"] = None
 
-    # @on_message("ModifyTodo")
-    # def on_(self, **kwargs: object):
-    #     tudu = cast(TodoDict, kwargs["todo_dict"])
-    #     self.modify_todo(tudu["tid"], tudu)
-    #     assert self._owner is not None
-    #     _ = self._owner.process_message("ModifyTodo", todo_dict=tudu)
+                            self.render_todo_list()
+                    case _:
+                        raise KeyError(f"There is no {attr} in #{tid} todo {tudu_data['name']}")
 
-    #     return True
+        return self.owner.process_message("ModifyTodo", tid=tid, **kwargs)
 
     @on_message("DeleteTodo")
     def on_delete_todo(self, **kwargs: object):

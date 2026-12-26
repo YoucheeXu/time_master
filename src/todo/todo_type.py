@@ -72,6 +72,18 @@ def default_todo_data() -> TodoData:
         "next_reminder_dtime": None,
     }
 
+class TodoOptionalData(TypedDict, total=False):
+    name: str
+    note: str
+    tags: list[str]
+    fid: int
+    status: StatusEnum
+    reminder: Reminder | None
+    next_reminder_dtime: datetime.datetime | None
+
+TodoDataAttr = list(TodoOptionalData.__annotations__.keys())
+
+
 class Todo(TypedDict):
     tid: int
     data: TodoData

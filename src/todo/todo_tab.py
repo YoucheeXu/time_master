@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import datetime
 import tkinter as tk
-import uuid
 import xml.etree.ElementTree as et
-from typing import cast, override
+from typing import Unpack, cast, override
 
 from pygui_simple.tkwin.framectrl import FrameCtrl
 from pygui_simple.winbasic import WinBasic, on_message
@@ -27,6 +26,8 @@ from src.todo.page_today import TodayTodoPage
 from src.todo.todo_type import (
     Todo,
     TodoData,
+    TodoDataAttr,
+    TodoOptionalData,
 )
 
 
@@ -220,40 +221,84 @@ class TodoTab(WinBasic):
         }
         return tudu
 
+    @on_message("AddTodoReminder")
+    def on_add_reminder(self, tid: int, eid: int, reminder_data: ReminderDataDict):
+        _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
+
+        tudu_data = self._todos[tid]
+        tudu_data["reminder"] = {
+            "eid": eid,
+            "data": reminder_data
+        }
+
+        clock_time = reminder_data["clk_time"]
+        assert clock_time is not None
+        cycbgn_dtime = reminder_data["cycbgn_dtime"]
+        assert cycbgn_dtime is not None
+
+        self._schedule.add_event(eid, tudu_data["name"], clock_time, reminder_data["every"],
+        reminder_data["unit"], reminder_data["custom"],
+        cycbgn_dtime, reminder_data["cycend_dtime"],
+        ActTyp.DRIPPING_WATER)
+
+        return True
+
+    @on_message("ModifyTodoReminder")
+    def on_modify_reminder(self, tid: int, eid: int, reminder_data: ReminderDataDict):
+        _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
+
+        tudu_data = self._todos[tid]
+        assert tudu_data["reminder"] is not None
+        tudu_data["reminder"]["data"] = reminder_data
+
+        clock_time = reminder_data["clk_time"]
+        assert clock_time is not None
+        cycbgn_dtime = reminder_data["cycbgn_dtime"]
+        assert cycbgn_dtime is not None
+        _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tudu_data["name"], 
+            reminder_data["every"], reminder_data["unit"], reminder_data["custom"],
+            reminder_data["cycend_dtime"])
+
+        return True
+
+    @on_message("DelTodoReminder")
+    def on_del_reminder(self, tid: int, eid: int):
+        _ = self._todos_db.del_reminder(tid, eid)
+
+        self._todos[tid]["reminder"] = None
+
+        _ = self._schedule.del_event(eid)
+
+        return True
+
     @on_message("ModifyTodo")
-    def on_modify_todo(self, **kwargs: object):
-        tudu = cast(Todo, kwargs["todo"])
-        tudu_data = tudu["data"]
-        tid = tudu["tid"]
+    def on_modify_todo(self, tid: int, **kwargs: Unpack[TodoOptionalData]):
+        # tid = cast(int, kwargs["tid"])
 
-        if reminder := tudu_data["reminder"]:
-            reminder_data = reminder["data"]
-            if eid := reminder["eid"]:
-                _ = self._todos_db.modify_reminder(tid, eid, **reminder_data)
-            else:
-                eid = uuid.uuid4().int
-                _ = self._todos_db.add_reminder(tid, eid, **reminder_data)
-
-            clock_time = reminder_data["clk_time"]
-            assert clock_time is not None
-            cycbgn_dtime = reminder_data["cycbgn_dtime"]
-            assert cycbgn_dtime is not None
-            if eid in self._schedule.events:
-                _ = self._schedule.modify_event(eid, clock_time, cycbgn_dtime, tudu_data["name"], 
-                    reminder_data["every"], reminder_data["unit"], reminder_data["custom"],
-                    reminder_data["cycend_dtime"])
-            else:
-                self._schedule.add_event(eid, tudu_data["name"], clock_time, reminder_data["every"],
-                reminder_data["unit"], reminder_data["custom"],
-                cycbgn_dtime, reminder_data["cycend_dtime"],
-                ActTyp.DRIPPING_WATER)
-
-            next_reminder_dtime = self._schedule.next_reminder(eid)
-            pv(next_reminder_dtime)
-
-        self._todos[tid] = tudu["data"]
-
-        # TODO: update page
+        for attr in TodoDataAttr:
+            if attr in kwargs:
+                new_val = \
+                    cast(str | list[str] | int | Reminder | datetime.datetime | None, kwargs[attr])
+                match attr:
+                    case "name":
+                        new_name = cast(str, new_val)
+                        _ = self._todos_db.modify_plan(tid, name=new_name)
+                    case "note":
+                        new_note = cast(str, new_val)
+                        _ = self._todos_db.modify_plan(tid, note=new_note)
+                    case "tags":
+                        new_tags= cast(list[str], new_val)
+                        _ = self._todos_db.modify_plan(tid, tags=new_tags)
+                    case "fid":
+                        new_fid = cast(int, new_val)
+                        _ = self._todos_db.modify_plan(tid, fid=new_fid)
+                    case "status":
+                        new_status = cast(StatusEnum, new_val)
+                        _ = self._todos_db.modify_plan(tid, status=new_status)
+                    case "reminder":
+                        pass
+                    case _:
+                        raise KeyError(f"There is no {attr} in #{tid} todo {self._todos[tid]['name']}")
 
         return True
 
