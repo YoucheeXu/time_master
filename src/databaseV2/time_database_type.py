@@ -2,7 +2,6 @@
 # -*- coding: UTF-8 -*-
 import datetime
 import re
-import warnings
 from dataclasses import dataclass, field
 from enum import IntEnum, auto
 from typing import NamedTuple, TypedDict, TypeVar
@@ -46,7 +45,7 @@ def str_to_intenum[T: IntEnum](enum_cls: type[T], name_str: str) -> T:
     return enum_cls.__members__[normalized_str]
 
 
-class GeoSqlTuple(NamedTuple):
+class GeoSql(NamedTuple):
     """_summary_
 
     Attributes:
@@ -57,7 +56,7 @@ class GeoSqlTuple(NamedTuple):
     longitude: float
 
 
-class PlanSqlTuple(NamedTuple):
+class PlanSql(NamedTuple):
     """ _summary_
 
     Attributes:
@@ -92,8 +91,8 @@ class StatusEnum(IntEnum):
     COMPLETED = 1       # or archived
 
 
-class LocTuple(NamedTuple):
-    """_summary_
+class Location(NamedTuple):
+    """ _summary_
 
     Attributes:
         lat (): latitude
@@ -111,18 +110,18 @@ class LocTuple(NamedTuple):
     altitude: float = 0.0
 
 
-class IconTuple(NamedTuple):
-    """_summary_
+class Icon(NamedTuple):
+    """ _summary_
 
     Attributes:
-        grpidx (): index of group
-        eleidx (): index of element
+        grp_idx (): index of group
+        ele_idx (): index of element
     """
-    grpidx: int
-    eleidx: int
+    grp_idx: int
+    ele_idx: int
 
 
-class ReminderDataDict(TypedDict):
+class ReminderData(TypedDict):
     """ _summary_
 
     Attributes:
@@ -145,7 +144,7 @@ class ReminderDataDict(TypedDict):
     cycend_dtime: datetime.datetime | None
 
 
-class ReminderDataOptionalDict(TypedDict, total=False):
+class ReminderOptionalData(TypedDict, total=False):
     clk_time: datetime.time | None
     bgn_time: datetime.time | None
     duration: int
@@ -155,10 +154,10 @@ class ReminderDataOptionalDict(TypedDict, total=False):
     cycbgn_dtime: datetime.datetime | None
     cycend_dtime: datetime.datetime | None
 
-ReminderAttr = list(ReminderDataDict.__annotations__.keys())
+ReminderAttr = list(ReminderData.__annotations__.keys())
 
 
-def default_reminder_data() -> ReminderDataDict:
+def default_reminder_data() -> ReminderData:
     return {
         "clk_time": None,
         "bgn_time": None,
@@ -197,29 +196,54 @@ class ReminderDataV2(TypedDict):
             "year_custom": [],
         }
 
+        >>> first workday of every month = {
+            "every": 1,
+            "unit": TimeUnit.MONTH,
+            "day": DayType.WORKDAY,
+            "day_custom": [1],
+            "week_custom": [],
+            "month_custom": [],
+            "season_custom": [],
+            "year_custom": [],
+        }
+
+        >>> every day = {
+            "every": 1,
+            "unit": TimeUnit.DAY,
+            "day": DayType.EVERYDAY,
+            "day_custom": [],
+            "week_custom": [],
+            "month_custom": [],
+            "season_custom": [],
+            "year_custom": [],
+        }
+
     Attributes:
-        clk_time ( ): _description_
-        bgn_time ( ): _description_
+        clk_dtime ( ): _description_
+        bgn_dtime ( ): _description_
         duration ( ): _description_, in minute
         every (int): _description_
         unit (TimeUnit): _description_
-        custom ( ): _description_
-        cycbgn_dtime ( ): _description_
-        cycend_dtime ( ): _description_
+        day_type (): _description_
+        day_custom ( ): _description_
+        week_custom ( ): _description_
+        month_custom ( ): _description_
+        season_custom ( ): _description_
+        year_custom ( ): _description_
+        end_dtime ( ): _description_
     """
-    clk_time: datetime.time | None
-    bgn_time: datetime.time | None
+    clk_dtime: datetime.datetime | None         # ?
+    bgn_dtime: datetime.datetime | None
     duration: int
     every: int
     unit: TimeUnit
-    day: DayType
+    day_type: DayType
     day_custom: list[int]                       # day 1~365
     week_custom: list[int]                      # day 1~7
     month_custom: list[int]                     # week 1~4
     season_custom: list[int]                    # month 1~3
     year_custom: list[int]                      # season 1~4
-    cycbgn_dtime: datetime.datetime | None
-    cycend_dtime: datetime.datetime | None
+    end_dtime: datetime.datetime | None
 
 
 # Weekday number to name mapping (1=Monday, 7=Sunday - conforms to common conventions)
@@ -238,7 +262,7 @@ WEEKDAY_NAME_TO_NUM = {v.lower(): k for k, v in WEEKDAY_MAPPING.items()}
 
 # TODO: very limit
 # FIXME: Every week in clk_str
-def reminder2str(reminder: ReminderDataDict) -> tuple[str, str]:
+def reminder2str(reminder: ReminderData) -> tuple[str, str]:
     """ Convert ReminderDataDict to a human-readable natural language description string
 
     Args:
@@ -315,117 +339,7 @@ def reminder2str(reminder: ReminderDataDict) -> tuple[str, str]:
 
     return clk_str, schedule_str
 
-
-def _parse_frequency(text: str):
-    """ Parse frequency text (e.g., "every 4 weeks") into (every, unit).
-
-    Args:
-        text: Frequency substring (e.g., "every 4 weeks", "every day")
-
-    Returns:
-        Tuple of (every: int, unit: TimeUnit)
-
-    Raises:
-        ValueError: If unit is unrecognized or every is negative
-    """
-    # Regex to match: "every [number] [unit]" or "every [unit]" (implies every=1) or "every[unit]" (implies every=1)
-    freq_pattern = re.compile(r"every\s*(?:(\d+)\s+)?(\w+)", re.IGNORECASE)
-    match = freq_pattern.search(text.lower())
-
-    if not match:
-        s = text.split()[0].upper()
-        if s in DAYTYPE_NAMES:
-            return 1, TimeUnit.DAY
-        else:
-            return 0, TimeUnit.DAY
-
-    every_str, unit_str = match.groups()
-    every = int(every_str) if every_str else 1
-
-    # Validate every (matches reminder2str's every ≥0 rule)
-    if every < 0:
-        raise ValueError(f"Value of 'every' must be >= 0, current value: {every}")
-
-    # Map unit text to enum (handle singular/plural: weeks → week, days → day)
-    unit_raw = unit_str.rstrip("s").upper()
-    # if unit_str_upper not in UNIT_TEXT_TO_ENUM:
-    #     raise ValueError(f"Unrecognized unit '{unit_str}' (allowed: minute/hour/day/week)")
-    unit = TimeUnit[unit_raw]
-
-    return every, unit
-
-
-def _parse_custom(custom: str, every: int, unit: TimeUnit) -> DayType | list[int]:
-    """ Parse custom text (day type/weekdays) into DayType or list of weekday numbers.
-
-    Args:
-        text: Custom substring (e.g., "workday", "Monday", "Monday, Wednesday")
-        every: Parsed every value (from _parse_frequency)
-        unit: Parsed unit (from _parse_frequency)
-
-    Returns:
-        DayType (for workday/weekend/holiday) or list[int] (weekday numbers 1-7)
-
-    Raises:
-        ValueError: If weekday numbers are invalid (not 1-7) or custom text unrecognized
-        TypeError: If custom type is not supported
-    """
-    if every >= 1:
-        custom_upper = custom.upper().strip()
-        # Case 1: Custom is DayType
-        if unit == TimeUnit.DAY:
-            custom_raw = custom_upper.replace(" ", "")
-            return DayType[custom_raw]
-
-        # Case 2: Custom is weekday names (e.g., "Monday", "Monday, Wednesday")
-        if unit == TimeUnit.WEEK:
-            # Split comma-separated weekdays (e.g., "Monday, Wednesday" → ["monday", "wednesday"])
-            weekday_names = [name.strip() for name in custom_upper.split(",")]
-            if len(weekday_names) == 1:
-                return []
-
-            weekday_nums: list[int] = []
-
-            for name in weekday_names:
-                if name not in WEEKDAY_NAME_TO_NUM:
-                    raise ValueError(f"Unrecognized weekday '{name}' (allowed: {list(WEEKDAY_NAME_TO_NUM.keys())})")
-                num = WEEKDAY_NAME_TO_NUM[name]
-                # Validate weekday number (matches reminder2str's 1-7 rule)
-                if num not in WEEKDAY_MAPPING:
-                    raise ValueError(f"Weekday numbers must be between 1-7, invalid value: {num}")
-                weekday_nums.append(num)
-
-            return weekday_nums
-        else:
-            return [int(x) for x in custom_upper.split(',')]
-    else:
-        return []
-
-
-def _parse_duration0(text: str) -> int:
-    """Parse duration string into integer minutes.
-
-    Args:
-        text: Duration substring (e.g., "15m", "30m", "1h", "1h30m")
-
-    Returns:
-        Integer duration in minutes
-
-    Raises:
-        ValueError: If duration format is invalid
-    """
-    if not text:
-        return 0
-    _DURATION_RE = re.compile(r"^(?:(\d+)h)?(?:(\d+)m)?$", re.IGNORECASE)
-    match = _DURATION_RE.match(text.strip())
-    if not match or not (match.group(1) or match.group(2)):
-        raise ValueError(f"Invalid duration format '{text}' (expected Xm, Xh, XhYm)")
-    h = int(match.group(1)) if match.group(1) else 0
-    m = int(match.group(2)) if match.group(2) else 0
-    return h * 60 + m
-
-
-def _parse_duration(text: str) -> int:
+def parse_duration(text: str) -> int:
     """Parse duration string into integer minutes.
 
     Args:
@@ -461,17 +375,17 @@ def time2str(time: datetime.time | None):
     return datetime.time.strftime(time, "%H:%M")
 
 
-def str2time(timestr: str):
+def str2time(time_str: str):
     """ convert string "%H:%M" to datetime.time
 
     Args:
-        timestr (str): _description_
+        time_str (str): _description_
 
     Returns:
         _type_: _description_
     """
-    if timestr:
-        return datetime.datetime.strptime(timestr, "%H:%M").time()
+    if time_str:
+        return datetime.datetime.strptime(time_str, "%H:%M").time()
     else:
         return None
 
@@ -481,8 +395,13 @@ def date2str(date: datetime.date | None):
         return ""
     return date.strftime("%Y-%m-%d %A")
 
+def str2date(date_str: str):
+    if date_str:
+        return datetime.datetime.strptime(date_str, "%Y-%m-%d %A").date()
+    return None
 
-class PlanDataDict(TypedDict):
+
+class PlanData(TypedDict):
     """ _summary_
 
     Attributes:
@@ -500,30 +419,30 @@ class PlanDataDict(TypedDict):
     name: str
     note: str
     tags: list[str]
-    iid: IconTuple | None
+    iid: Icon | None
     fid: int
-    reminders: dict[int, ReminderDataDict]
+    reminders: dict[int, ReminderData]
     action: ActTyp
     status: StatusEnum
-    location: LocTuple | None
+    location: Location | None
     sums: int
 
 
-class PlanDataOptionalDict(TypedDict, total=False):
+class PlanOptionalData(TypedDict, total=False):
     name: str
     note: str
     tags: list[str]
-    iid: IconTuple | None
+    iid: Icon | None
     fid: int
-    reminders: dict[int, ReminderDataDict]
+    reminders: dict[int, ReminderData]
     action: ActTyp
     status: StatusEnum
-    location: LocTuple | None
+    location: Location | None
     sums: int
 
-PlanAttr = list(PlanDataDict.__annotations__.keys())
+PlanAttr = list(PlanData.__annotations__.keys())
 
-def default_plan_data() -> PlanDataDict:
+def default_plan_data() -> PlanData:
     """ Independent factory function to return default PlanDataDict values.
     Replaces the inline lambda for better maintainability and testability.
 
@@ -551,11 +470,39 @@ class Plan:
         data (PlanDataDict): Core plan metadata (name, status, reminders, etc.)
         children (dict[int, Plan]): Nested child plans (key = child ID, value = child plan data)
     """
-    data: PlanDataDict = field(default_factory=default_plan_data)
+    data: PlanData = field(default_factory=default_plan_data)
     children: dict[int, "Plan"] = field(default_factory=dict)
 
+class PlanDataV2(TypedDict):
+    """ _summary_
 
-class RecordSqlTuple(NamedTuple):
+    Attributes:
+        name (): _description_
+        note (): _description_
+        tags (): _description_
+        order (): _description_
+        iid (): id of icon
+        fid (): _description_
+        reminders ( ): _description_
+        action ( ): _description_
+        status (): _description_
+        location (): _description_
+        sums (): _description_, in minute
+    """
+    name: str
+    note: str
+    tags: list[str]
+    order: int
+    iid: Icon | None
+    fid: int
+    reminders: dict[int, ReminderData]
+    action: ActTyp
+    status: StatusEnum
+    location: Location | None
+    sums: int
+
+
+class RecordSql(NamedTuple):
     """_summary_
 
     Attributes:
@@ -572,8 +519,8 @@ class RecordSqlTuple(NamedTuple):
     duration: int
 
 
-class RecordDataDict(TypedDict):
-    """_summary_
+class RecordData(TypedDict):
+    """ _summary_
 
     Attributes:
         pid (int): _description_
@@ -586,9 +533,9 @@ class RecordDataDict(TypedDict):
     bgn_dtime: datetime.datetime | None
     duration: int
 
-RecordAttr = list(RecordDataDict.__annotations__.keys())
+RecordAttr = list(RecordData.__annotations__.keys())
 
-def default_record_data() ->RecordDataDict:
+def default_record_data() ->RecordData:
     return {
         "pid": -1,
         "name": "",

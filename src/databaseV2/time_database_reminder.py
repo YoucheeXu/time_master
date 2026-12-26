@@ -4,13 +4,13 @@ import datetime
 import json
 from typing import TypedDict, TypeGuard, cast
 
-from src.database.time_database_type import DayType, ReminderDataDict, TimeUnit
+from src.databaseV2.time_database_type import DayType, ReminderData, TimeUnit
 
-ReminderCollection = dict[int, ReminderDataDict]
+ReminderCollection = dict[int, ReminderData]
 
 # -------------------------- JSON Layer TypedDicts --------------------------
-class ReminderJsonDict(TypedDict):
-    """JSON-serializable structure for a single reminder (JSON layer).
+class ReminderJson(TypedDict):
+    """ JSON-serializable structure for a single reminder (JSON layer).
 
     Maps directly to ReminderDataDict but with JSON-native types:
     - datetime.time → ISO 8601 time string (e.g., "09:00:00")
@@ -26,16 +26,16 @@ class ReminderJsonDict(TypedDict):
     cycbgn_dtime: str | None
     cycend_dtime: str | None
 
-class ReminderCollectionJsonDict(TypedDict):
+class ReminderCollectionJson(TypedDict):
     """JSON-serializable structure for a reminder collection (JSON layer).
 
     Key: Integer ID of the reminder
     Value: ReminderJsonDict (JSON-native representation of a single reminder)
     """
-    __root__: dict[int, ReminderJsonDict]  # Special key for dict-based TypedDict
+    __root__: dict[int, ReminderJson]  # Special key for dict-based TypedDict
 
 # -------------------------- Helper Functions --------------------------
-def _is_valid_reminder_data_dict(obj: object) -> TypeGuard[ReminderDataDict]:
+def _is_valid_reminder_data_dict(obj: object) -> TypeGuard[ReminderData]:
     """Validate if an object is a valid ReminderDataDict.
 
     Args:
@@ -121,7 +121,7 @@ def parse_iso_time(time_str: str | None) -> datetime.time | None:
         ) from e
 
 def parse_iso_datetime(datetime_str: str | None) -> datetime.datetime | None:
-    """Parse an ISO 8601 datetime string to datetime.datetime.
+    """ Parse an ISO 8601 datetime string to datetime.datetime.
 
     Args:
         datetime_str: ISO 8601 datetime string (e.g., "2026-02-04T09:00:00") or None or empty string
@@ -152,8 +152,8 @@ def parse_iso_datetime(datetime_str: str | None) -> datetime.datetime | None:
             f"Error: {e!s}"
         ) from e
 
-def _serialize_single_reminder(reminder: ReminderDataDict) -> ReminderJsonDict:
-    """Serialize a single ReminderDataDict to ReminderJsonDict.
+def _serialize_single_reminder(reminder: ReminderData) -> ReminderJson:
+    """ Serialize a single ReminderDataDict to ReminderJsonDict.
 
     Converts non-JSON-native types to JSON-compatible types:
     - datetime.time → ISO 8601 string
@@ -166,7 +166,7 @@ def _serialize_single_reminder(reminder: ReminderDataDict) -> ReminderJsonDict:
     Returns:
         JSON-native ReminderJsonDict
     """
-    return ReminderJsonDict(
+    return ReminderJson(
         clk_time=reminder["clk_time"].isoformat() if reminder["clk_time"] is not None else None,
         bgn_time=reminder["bgn_time"].isoformat() if reminder["bgn_time"] is not None else None,
         duration=reminder["duration"],
@@ -177,8 +177,8 @@ def _serialize_single_reminder(reminder: ReminderDataDict) -> ReminderJsonDict:
         cycend_dtime=reminder["cycend_dtime"].isoformat() if reminder["cycend_dtime"] is not None else None,
     )
 
-def _deserialize_single_reminder(reminder_json: ReminderJsonDict) -> ReminderDataDict:
-    """Deserialize a single ReminderJsonDict to ReminderDataDict.
+def _deserialize_single_reminder(reminder_json: ReminderJson) -> ReminderData:
+    """ Deserialize a single ReminderJsonDict to ReminderDataDict.
 
     Converts JSON-native types back to business layer types:
     - ISO 8601 string → datetime.time/datetime.datetime
@@ -217,7 +217,7 @@ def _deserialize_single_reminder(reminder_json: ReminderJsonDict) -> ReminderDat
         if not all(isinstance(x, int) for x in custom):
             raise ValueError(f"Custom list must contain only integers: {custom}")
 
-    return ReminderDataDict(
+    return ReminderData(
         clk_time=parse_iso_time(reminder_json["clk_time"]),
         bgn_time=parse_iso_time(reminder_json["bgn_time"]),
         duration=reminder_json["duration"],
@@ -234,7 +234,7 @@ def serialize_reminder_collection(
     indent: int | None = 2,
     ensure_ascii: bool = False
 ) -> str:
-    """Serialize a reminder collection to a JSON string.
+    """ Serialize a reminder collection to a JSON string.
 
     Converts a dict[int, ReminderDataDict] to a JSON string with proper
     handling of non-JSON-native types (datetime, enums).
@@ -256,7 +256,7 @@ def serialize_reminder_collection(
         raise TypeError("Input is not a valid ReminderCollection (dict[int, ReminderDataDict])")
 
     # Serialize each reminder in the collection
-    collection_json: ReminderCollectionJsonDict = {
+    collection_json: ReminderCollectionJson = {
         "__root__": {
             rid: _serialize_single_reminder(reminder)
             for rid, reminder in reminder_collection.items()
@@ -274,7 +274,7 @@ def serialize_reminder_collection(
         # raise TypeError(f"Failed to serialize reminder collection to JSON: {str(e)}") from e
 
 def deserialize_reminder_collection(json_str: str) -> ReminderCollection:
-    """Deserialize a JSON string to a reminder collection.
+    """ Deserialize a JSON string to a reminder collection.
 
     Converts a JSON string back to dict[int, ReminderDataDict] with proper
     type conversion and validation.
@@ -324,7 +324,7 @@ def deserialize_reminder_collection(json_str: str) -> ReminderCollection:
 
         # Validate single reminder JSON structure
         try:
-            reminder_json = ReminderJsonDict(**reminder_json_raw)
+            reminder_json = ReminderJson(**reminder_json_raw)
         except TypeError as e:
             raise TypeError(
                 f"Reminder {eid} has invalid JSON structure: {e!s}. " +

@@ -1,6 +1,5 @@
 #!/usr/bin/python3
 # -*- coding: UTF-8 -*-
-# import abc
 import copy
 import datetime
 import os
@@ -14,26 +13,26 @@ from pyutilities_simple.logit import po, pv
 from pyutilities_simple.sqlite import SQLite
 
 from src.action_sys import ActTyp
-from src.database.time_database_reminder import (
+from src.databaseV2.time_database_reminder import (
     deserialize_reminder_collection,
     serialize_reminder_collection,
 )
-from src.database.time_database_type import (
+from src.databaseV2.time_database_type import (
     DayType,
-    GeoSqlTuple,
-    IconTuple,
-    LocTuple,
+    GeoSql,
+    Icon,
+    Location,
     Plan,
     PlanAttr,
-    PlanDataDict,
-    PlanDataOptionalDict,
-    PlanSqlTuple,
+    PlanData,
+    PlanOptionalData,
+    PlanSql,
     RecordAttr,
-    RecordDataDict,
-    RecordSqlTuple,
+    RecordData,
+    RecordSql,
     ReminderAttr,
-    ReminderDataDict,
-    ReminderDataOptionalDict,
+    ReminderData,
+    ReminderOptionalData,
     StatusEnum,
     default_plan_data,
     default_record_data,
@@ -79,8 +78,8 @@ class TimeDatabase:
         """_summary_
         """
         self._database: SQLite = SQLite()
-        self._plan_dict: dict[int, Plan] = {}
-        self._plandata_dict: dict[int, PlanDataDict] = {}
+        self._plans: dict[int, Plan] = {}
+        self._plans_data: dict[int, PlanData] = {}
 
     def open(self, dbfile: str, req_ver: int = 0) -> tuple[int, str]:
         """_summary_
@@ -149,9 +148,9 @@ class TimeDatabase:
         Returns:
             _type_: _description_
         """
-        return LocTuple(latitude, longitude)
+        return Location(latitude, longitude)
 
-    def _loc2geo(self, location: LocTuple | None):
+    def _loc2geo(self, location: Location | None):
         """_summary_
 
         Args:
@@ -166,19 +165,19 @@ class TimeDatabase:
             lat, lng = location.lat, location.lng
         return f"({lat}, {lng})"
 
-    def _str2icon(self, iidstr: str):
-        if iidstr:
-            icon = cast(tuple[int, int], literal_eval(iidstr))
-            return IconTuple(*icon)
+    def _str2icon(self, iid_str: str):
+        if iid_str:
+            icon = cast(tuple[int, int], literal_eval(iid_str))
+            return Icon(*icon)
         else:
             return None
 
-    def _icon2str(self, icon: IconTuple | None):
+    def _icon2str(self, icon: Icon | None):
         if icon is not None:
-            iconstr= str(tuple(icon))
+            icon_str= str(tuple(icon))
         else:
-            iconstr  = "(0, 0)"
-        return iconstr
+            icon_str  = "(0, 0)"
+        return icon_str
 
     def _str2tags(self, tagstr: str) -> list[str]:
         if not tagstr:
@@ -232,32 +231,32 @@ class TimeDatabase:
         else:
             return custom
 
-    def _get_plan(self, despid: int, plandict: dict[int, Plan] | None = None):
-        if plandict is None:
-            plandict = self._plan_dict
-        def get_plan_recursive(despid: int, plandict: dict[int, Plan]) -> Plan | None:
-            for pid, plan in plandict.items():
-                if pid == despid:
+    def _get_plan(self, des_pid: int, plans: dict[int, Plan] | None = None):
+        if plans is None:
+            plans = self._plans
+        def get_plan_recursive(des_pid: int, _plans: dict[int, Plan]) -> Plan | None:
+            for pid, plan in _plans.items():
+                if pid == des_pid:
                     return plan
                 if plan.children:
-                    if ret := get_plan_recursive(despid, plan.children):
+                    if ret := get_plan_recursive(des_pid, plan.children):
                         return ret
             return None
-        if plan := get_plan_recursive(despid, plandict):
+        if plan := get_plan_recursive(des_pid, plans):
             return plan
         else:
-            raise KeyError(f"no {despid} in self._plan_dict")
+            raise KeyError(f"no {des_pid} in self._plan_dict")
 
     def construct_plan_dict(self):
-        for plan in self._plan_dict.values():
+        for plan in self._plans.values():
             plan.children.clear()
-        self._plan_dict.clear()
-        for pid, plandata in self._plandata_dict.items():
+        self._plans.clear()
+        for pid, plan_data in self._plans_data.items():
             plan = Plan()
-            plan.data = plandata
-            fid = plandata['fid']
+            plan.data = plan_data
+            fid = plan_data['fid']
             if fid == -1:
-                self._plan_dict[pid] = plan
+                self._plans[pid] = plan
             else:
                 fplan = self._get_plan(fid)
                 fplan.children[pid] = plan
@@ -266,11 +265,11 @@ class TimeDatabase:
         """ _summary_
         """
         for pid, name, note, tags, iid, fid, reminders_str, action, status, \
-            location, sums in cast(Generator[PlanSqlTuple],
+            location, sums in cast(Generator[PlanSql],
                 self._database.each("SELECT * FROM PLANS")):
-            geo = GeoSqlTuple(*literal_eval(location))
+            geo = GeoSql(*literal_eval(location))
             locate_at = self._geo2loc(geo.latitude, geo.longitude)
-            plandata: PlanDataDict = {
+            plan_data: PlanData = {
                 "name": name,
                 "note": note,
                 "tags": self._str2tags(tags),
@@ -282,24 +281,24 @@ class TimeDatabase:
                 "location": locate_at,
                 "sums": sums
             }
-            self._plandata_dict[pid] = plandata
+            self._plans_data[pid] = plan_data
         self.construct_plan_dict()
 
         # pv(self._plan_dict)
-        return copy.deepcopy(self._plandata_dict)
+        return copy.deepcopy(self._plans_data)
 
     def read_top_plans(self):
         """ _summary_
         """
-        top_plans_data: dict[int, PlanDataDict] = {}
+        top_plans_data: dict[int, PlanData] = {}
         for pid, name, note, tags, iid, fid, reminders_str, action, status, \
-            location, sums in cast(Generator[PlanSqlTuple],
+            location, sums in cast(Generator[PlanSql],
                 self._database.each("SELECT * FROM PLANS WHERE fid='-1'")):
-            geo = GeoSqlTuple(*literal_eval(location))
+            geo = GeoSql(*literal_eval(location))
             locate_at = self._geo2loc(geo.latitude, geo.longitude)
-            reminders: dict[int, ReminderDataDict] = deserialize_reminder_collection(reminders_str) \
+            reminders: dict[int, ReminderData] = deserialize_reminder_collection(reminders_str) \
                 if reminders_str else {}
-            plandata: PlanDataDict = {
+            plan_data: PlanData = {
                 "name": name,
                 "note": note,
                 "tags": self._str2tags(tags),
@@ -311,11 +310,11 @@ class TimeDatabase:
                 "location": locate_at,
                 "sums": sums
             }
-            top_plans_data[pid] = plandata
+            top_plans_data[pid] = plan_data
 
         return top_plans_data
 
-    def add_plan(self, **kwargs: Unpack[PlanDataDict]) -> int:
+    def add_plan(self, **kwargs: Unpack[PlanData]) -> int:
         """_summary_
 
         Args:
@@ -333,38 +332,38 @@ class TimeDatabase:
         Returns:
             int: id of new plan
         """
-        plandata = default_plan_data()
+        plan_data = default_plan_data()
         for key in PlanAttr:
             if key in kwargs:
-                plandata[key] = kwargs[key]
+                plan_data[key] = kwargs[key]
 
-        fid = plandata["fid"]
-        tags = plandata["tags"]
+        fid = plan_data["fid"]
+        tags = plan_data["tags"]
         tagstr = str(tags)
-        icon = plandata["iid"]
-        locstr = self._loc2geo(plandata["location"])
+        icon = plan_data["iid"]
+        locstr = self._loc2geo(plan_data["location"])
 
-        plandata_sql = PlanSqlTuple(-1,
-            plandata["name"],
-            plandata["note"],
+        plan_sql = PlanSql(-1,
+            plan_data["name"],
+            plan_data["note"],
             tagstr,
             self._icon2str(icon),
-            plandata["fid"],
+            plan_data["fid"],
             "{}",
-            plandata["action"],
-            plandata["status"],
+            plan_data["action"],
+            plan_data["status"],
             locstr,
-            plandata["sums"]
+            plan_data["sums"]
         )
 
         filtered_fields, field_string, placeholder_string = \
-            generate_sqlite_fields(PlanSqlTuple, exclude_fields=['pid'])
+            generate_sqlite_fields(PlanSql, exclude_fields=['pid'])
 
         sql = f""" INSERT INTO PLANS ({field_string})
             VALUES ({placeholder_string})"""
         po(sql)
         # Convert PlanSqlTuple to dict, then extract filtered fields in order
-        plan_dict_sql = plandata_sql._asdict()
+        plan_dict_sql = plan_sql._asdict()
         param_values = tuple(plan_dict_sql[field] for field in filtered_fields)
         po(param_values)
 
@@ -379,14 +378,14 @@ class TimeDatabase:
 
         if fid == -1:
             plan = Plan()
-            plan.data = plandata
-            self._plan_dict[pid] = plan
+            plan.data = plan_data
+            self._plans[pid] = plan
         else:
-            fplan = self._get_plan(fid)
-            fplan.children[pid] = Plan()
-            fplan.children[pid].data = plandata
+            father_plan = self._get_plan(fid)
+            father_plan.children[pid] = Plan()
+            father_plan.children[pid].data = plan_data
             
-        self._plandata_dict[pid] = plandata
+        self._plans_data[pid] = plan_data
 
         return pid
 
@@ -401,21 +400,21 @@ class TimeDatabase:
         _ = self._database.execute1(sql)
 
     # TODO: very limit, only two level
-    def _modify_plan_fid(self, pid: int, newfid: int):
-        oldfid = -1
+    def _modify_plan_fid(self, pid: int, new_fid: int):
+        old_fid = -1
         plan = Plan()
-        for fid, father in self._plan_dict.items():
+        for fid, father in self._plans.items():
             if fid == pid:
-                oldfid = father.data["fid"]
+                old_fid = father.data["fid"]
                 plan = father
                 break
             for cid, child in father.children.items():
                 if cid == pid:
-                    oldfid = child.data["fid"]
+                    old_fid = child.data["fid"]
                     plan.data = child.data
                     break
-        if oldfid == -1:
-            if newfid == -1: # father -> father
+        if old_fid == -1:
+            if new_fid == -1: # father -> father
                 warnmsg = (f"no support father #{pid} plan convert "
                     "to fatherr")
                 # raise RuntimeWarning(errmsg)
@@ -423,35 +422,35 @@ class TimeDatabase:
                 return False, warnmsg
             elif len(plan.children) > 0:   # father with child-> child
                 errmsg = (f"no support father #{pid} plan "
-                    f"with children degrade to #{newfid} plan's child")
+                    f"with children degrade to #{new_fid} plan's child")
                 po(errmsg)
                 return False, errmsg
-            elif newfid == pid:   # father without child-> child
+            elif new_fid == pid:   # father without child-> child
                 errmsg = (f"no support father #{pid} plan "
                     f"degrade to itself child")
                 po(errmsg)
                 return False, errmsg
             else:
-                self._plan_dict[newfid].children[pid].data = plan.data
-                del self._plan_dict[pid]
-        elif newfid == -1:    # child -> father
-            newplan = Plan()
-            newplan.data = plan.data
-            self._plan_dict[pid] = newplan
-            del self._plan_dict[oldfid].children[pid]
-        elif oldfid != newfid:    # one's child -> another's child
-            self._plan_dict[newfid].children[pid].data = plan.data
-            del self._plan_dict[oldfid].children[pid]
+                self._plans[new_fid].children[pid].data = plan.data
+                del self._plans[pid]
+        elif new_fid == -1:    # child -> father
+            new_plan = Plan()
+            new_plan.data = plan.data
+            self._plans[pid] = new_plan
+            del self._plans[old_fid].children[pid]
+        elif old_fid != new_fid:    # one's child -> another's child
+            self._plans[new_fid].children[pid].data = plan.data
+            del self._plans[old_fid].children[pid]
         else:   # one's child -> one's child
             warnmsg = (f"no support child #{pid} plan convert "
-                "its father to the same fatherr")
+                "its father to the same father")
             po(warnmsg)
             return False, warnmsg
 
-        plan.data["fid"] = newfid
+        plan.data["fid"] = new_fid
         return True, ""
 
-    def modify_plan(self, pid: int, **kwargs: Unpack[PlanDataOptionalDict]):
+    def modify_plan(self, pid: int, **kwargs: Unpack[PlanOptionalData]):
         """_summary_
 
         Args:
@@ -459,85 +458,85 @@ class TimeDatabase:
             attrib (str): _description_
             newval (_type_): _description_
         """
-        plandata = self._plandata_dict[pid]
-        po(f"Begin to update #{pid} plan '{plandata["name"]}'")
+        plan_data = self._plans_data[pid]
+        po(f"Begin to update #{pid} plan '{plan_data["name"]}'")
         attrib_list: list[str] = []
-        oldval_list = []
-        newval_sql_list = []
+        old_val_list = []
+        new_val_sql_list = []
         for key in PlanAttr:
             if key in kwargs:
                 attrib = key
                 attrib_list.append(attrib)
-                oldval_list.append(plandata[attrib])
-                newval = kwargs[key]
+                old_val_list.append(plan_data[attrib])
+                new_val = kwargs[key]
                 match attrib:
                     case "name":
-                        assert isinstance(newval, str)
-                        plandata[attrib] = newval
-                        newval_sql = newval
+                        assert isinstance(new_val, str)
+                        plan_data[attrib] = new_val
+                        new_val_sql = new_val
                     case "note":
-                        assert isinstance(newval, str)
-                        plandata[attrib] = newval
-                        newval_sql = newval
+                        assert isinstance(new_val, str)
+                        plan_data[attrib] = new_val
+                        new_val_sql = new_val
                     case "tags":
-                        assert isinstance(newval, list)
-                        tags = cast(list[str], newval)
-                        plandata[attrib] = tags
-                        newval_sql = str(tags)
+                        assert isinstance(new_val, list)
+                        tags = cast(list[str], new_val)
+                        plan_data[attrib] = tags
+                        new_val_sql = str(tags)
                     case "iid":
-                        assert isinstance(newval, IconTuple) or (newval is None)
-                        icon = newval
-                        plandata[attrib] = icon
-                        newval_sql = self._icon2str(icon)
+                        assert isinstance(new_val, Icon) or (new_val is None)
+                        icon = new_val
+                        plan_data[attrib] = icon
+                        new_val_sql = self._icon2str(icon)
                     case "fid":
-                        assert isinstance(newval, int)
-                        ret, msg = self._modify_plan_fid(pid, newval)
+                        assert isinstance(new_val, int)
+                        ret, msg = self._modify_plan_fid(pid, new_val)
                         if not ret:
                             return ret, msg
-                        plandata[attrib] = newval
-                        newval_sql = newval
+                        plan_data[attrib] = new_val
+                        new_val_sql = new_val
                     case "action":
-                        assert isinstance(newval, ActTyp)
-                        plandata[attrib] = newval
-                        newval_sql = newval
+                        assert isinstance(new_val, ActTyp)
+                        plan_data[attrib] = new_val
+                        new_val_sql = new_val
                     case "status":
-                        assert isinstance(newval, StatusEnum)
-                        plandata[attrib] = newval
-                        newval_sql = newval
+                        assert isinstance(new_val, StatusEnum)
+                        plan_data[attrib] = new_val
+                        new_val_sql = new_val
                     case "location":
-                        assert isinstance(newval, LocTuple) or (newval is None)
-                        location = newval
-                        plandata[attrib] = location
-                        newval_sql = self._loc2geo(location)
+                        assert isinstance(new_val, Location) or (new_val is None)
+                        location = new_val
+                        plan_data[attrib] = location
+                        new_val_sql = self._loc2geo(location)
                     case "sums":
-                        assert isinstance(newval, int)
-                        plandata[attrib] = newval
-                        newval_sql = newval
+                        assert isinstance(new_val, int)
+                        plan_data[attrib] = new_val
+                        new_val_sql = new_val
                     case _:
                         raise KeyError(f"There is no {attrib} in Plan {pid}")
-                newval_sql_list.append(newval_sql)
+                new_val_sql_list.append(new_val_sql)
         set_clause = ", ".join([f"{att}=?" for att in attrib_list])
         sql = f"UPDATE PLANS SET {set_clause} WHERE pid = ?"
         pv(sql)
-        params = tuple(newval_sql_list) + (pid,)
+        params = tuple(new_val_sql_list) + (pid,)
         pv(params)
         _ = self._database.execute1(sql, params)
 
-        po(f"Update {attrib_list} of #{pid} plan '{plandata["name"]}' " +
-            f"from {oldval_list} to {newval_sql_list}"
+        po(f"Update {attrib_list} of #{pid} plan '{plan_data["name"]}' " +
+            f"from {old_val_list} to {new_val_sql_list}"
         )
 
         return True
 
-    def get_plandata(self, pid: int):
-        plantdata = self._plandata_dict[pid]
-        return copy.deepcopy(plantdata)
+    def get_plan_data(self, pid: int):
+        plant_data = self._plans_data[pid]
+        return copy.deepcopy(plant_data)
 
     def get_children(self, pid: int):
         plan = self._get_plan(pid)
         return copy.deepcopy(plan.children)
 
-    def add_reminder(self, pid: int, eid: int | None = None, **kwargs: Unpack[ReminderDataDict]) -> int:
+    def add_reminder(self, pid: int, eid: int | None = None, **kwargs: Unpack[ReminderData]) -> int:
         """_summary_
 
         Args:
@@ -563,7 +562,7 @@ class TimeDatabase:
             if key in kwargs:
                 reminder[key] = kwargs[key]
 
-        reminders = self._plandata_dict[pid]["reminders"]
+        reminders = self._plans_data[pid]["reminders"]
         reminders[eid] = reminder
 
         attr_sql = "reminders"
@@ -582,16 +581,16 @@ class TimeDatabase:
         Args:
             eid (int): _description_
         """
-        reminders = self._plandata_dict[pid]["reminders"]
+        reminders = self._plans_data[pid]["reminders"]
         del reminders[eid]
 
         attr_sql = "reminders"
-        newval_sql = serialize_reminder_collection(reminders)
+        new_val_sql = serialize_reminder_collection(reminders)
         sql = f"UPDATE PLANS SET {attr_sql} = ? WHERE pid = ?"
-        _ = self._database.execute1(sql, (newval_sql, pid))
+        _ = self._database.execute1(sql, (new_val_sql, pid))
 
     def modify_reminder(self, pid: int, eid: int,
-            **kwargs: Unpack[ReminderDataOptionalDict]):
+            **kwargs: Unpack[ReminderOptionalData]):
         """_summary_
 
         Args:
@@ -600,20 +599,20 @@ class TimeDatabase:
             attrib (str): _description_
             newval (_type_): _description_
         """
-        plandata = self._plandata_dict[pid]
-        reminders = plandata["reminders"]
+        plan_data = self._plans_data[pid]
+        reminders = plan_data["reminders"]
         reminder = reminders[eid]
 
-        po(f"Begin to update '{eid}' reminders of #{pid} plan '{plandata["name"]}':")
+        po(f"Begin to update '{eid}' reminders of #{pid} plan '{plan_data["name"]}':")
         for key in ReminderAttr:
             if key in kwargs:
                 po(f"{key} from '{reminder[key]}' to '{kwargs[key]}'")
                 reminder[key] = kwargs[key]
 
         attr_sql = "reminders"
-        newval_sql = serialize_reminder_collection(reminders)
+        new_val_sql = serialize_reminder_collection(reminders)
         sql = f"UPDATE PLANS SET {attr_sql} = ? WHERE pid = ?"
-        _ = self._database.execute1(sql, (newval_sql, pid))
+        _ = self._database.execute1(sql, (new_val_sql, pid))
 
         po("End to update.")
 
@@ -630,11 +629,11 @@ class TimeDatabase:
         Returns:
             _type_: _description_
         """
-        plandata = self._plandata_dict[pid]
-        reminders = copy.deepcopy(plandata["reminders"])
+        plan_data = self._plans_data[pid]
+        reminders = copy.deepcopy(plan_data["reminders"])
         return  reminders[eid]
 
-    def add_record(self, **kwargs: Unpack[RecordDataDict]):
+    def add_record(self, **kwargs: Unpack[RecordData]):
         """ Insert a new record into the RECORDS table
 
         Args:
@@ -655,7 +654,7 @@ class TimeDatabase:
             if key in kwargs:
                 record[key] = kwargs[key]
 
-        record_sql = RecordSqlTuple(-1,
+        record_sql = RecordSql(-1,
             record["pid"],
             record["name"],
             self._datetime2timestamp(record["bgn_dtime"]),
@@ -663,7 +662,7 @@ class TimeDatabase:
         )
 
         filtered_fields, field_string, placeholder_string = \
-            generate_sqlite_fields(RecordSqlTuple, exclude_fields=['rid'])
+            generate_sqlite_fields(RecordSql, exclude_fields=['rid'])
 
         sql = f""" INSERT INTO RECORDS ({field_string})
             VALUES ({placeholder_string})"""
@@ -719,7 +718,7 @@ class TimeDatabase:
         Returns:
             dict[int, RecordDict]: Dictionary with record ID (rid) as key and record details as value
         """
-        record_dict: dict[int, RecordDataDict] = {}
+        records: dict[int, RecordData] = {}
         # Handle default case when end_date is None: query single day
         if end_date is None:
             end_date = start_date
@@ -747,17 +746,17 @@ class TimeDatabase:
 
         # Step 2: Iterate over query results and build record dictionary
         for rid, pid_, name, bgn_dtime, duration in \
-                cast(Generator[RecordSqlTuple],
+                cast(Generator[RecordSql],
                 self._database.each(query_sql, tuple(query_params))):
-            record: RecordDataDict = {
+            record_data: RecordData = {
                 "pid": pid_,
                 "name": name,
                 "bgn_dtime": self._timestamp2datetime(bgn_dtime),
                 "duration": duration
             }
-            record_dict[rid] = record
+            records[rid] = record_data
 
-        return record_dict
+        return records
 
     def get_records_by_pid(self, pid: int):
         """ Query records within the specified date range from the RECORDS table
@@ -768,7 +767,7 @@ class TimeDatabase:
         Returns:
             dict[int, RecordDict]: Dictionary with record ID (rid) as key and record details as value
         """
-        record_dict: dict[int, RecordDataDict] = {}
+        records: dict[int, RecordData] = {}
 
         # Step 1: Dynamically build SQL query and parameters based on pid
         query_parts = [
@@ -782,20 +781,20 @@ class TimeDatabase:
 
         # Step 2: Iterate over query results and build record dictionary
         for rid, _, name, bgn_dtime, duration in \
-                cast(Generator[RecordSqlTuple],
+                cast(Generator[RecordSql],
                 self._database.each(query_sql, tuple(query_params))):
-            record: RecordDataDict = {
+            record_data: RecordData = {
                 "pid": pid,
                 "name": name,
                 "bgn_dtime": self._timestamp2datetime(bgn_dtime),
                 "duration": duration
             }
-            record_dict[rid] = record
+            records[rid] = record_data
 
-        return record_dict
+        return records
 
     def close(self):
-        """_summary_
+        """ _summary_
 
         Returns:
             _type_: _description_
