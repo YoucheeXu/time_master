@@ -123,14 +123,17 @@ class TodoTab(WinBasic):
                         reminder_data["cycbgn_dtime"], reminder_data["cycend_dtime"],
                         ActTyp.DRIPPING_WATER)
 
-                reminder: Reminder = {
+                reminder: Reminder | None = {
                     "eid": eid,
                     "data": reminder_data
                 }
-                tudu_data = self._plandata2tododata(plan_data)
-                tudu_data["reminder"] = reminder
+            else:
+                reminder = None
 
-                self._todos[tid] = tudu_data
+            tudu_data = self._plandata2tododata(plan_data)
+            tudu_data["reminder"] = reminder
+
+            self._todos[tid] = tudu_data
 
         _ = self.on_show_todaypage()
 
