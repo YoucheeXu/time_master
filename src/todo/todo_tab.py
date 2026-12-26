@@ -189,9 +189,9 @@ class TodoTab(WinBasic):
     @on_message("NewTodo")
     def on_new_todo(self, **kwargs: object):
         plan_data = cast(PlanDataDict, kwargs["plandata"])
-        reminder_data: ReminderDataDict = cast(ReminderDataDict, kwargs["reminderdata"])
+        # reminder_data: ReminderDataDict = cast(ReminderDataDict, kwargs["reminderdata"])
         tid = self._todos_db.add_plan(**plan_data)
-        _ = self._todos_db.add_reminder(tid, 0, **reminder_data)
+        # _ = self._todos_db.add_reminder(tid, 0, **reminder_data)
         tudu = cast(TodoData, kwargs['tododata'])
         self._todos[tid] = tudu
 

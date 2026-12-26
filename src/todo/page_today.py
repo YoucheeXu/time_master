@@ -114,20 +114,6 @@ class TodayTodoPage(BaseTodoPage):
         # Create new todo
         plan_data = default_plan_data()
         plan_data['name'] = text
-        # eid = uuid.uuid4().int
-        eid = 0
-        now = datetime.datetime.now()
-        reminder_data: ReminderDataDict = {
-            "clk_time": None,
-            "bgn_time": None,  # Default
-            "duration": 0,
-            "every": 0,
-            "unit": TimeUnit.WEEK,
-            "custom": DayType.EVERYDAY,
-            "cycbgn_dtime": now,  # Default
-            "cycend_dtime": None   # Default
-        }
-        plan_data["reminders"][eid] = reminder_data
 
         new_todo: TodoData = {
             "name": plan_data["name"],
@@ -140,7 +126,7 @@ class TodayTodoPage(BaseTodoPage):
         }
 
         tid = cast(int, self.owner.process_message("NewTodo",
-            tododata=new_todo, plandata=plan_data, reminderdata=reminder_data))
+            tododata=new_todo, plandata=plan_data))
 
         self._todos_data[tid] = new_todo
 
