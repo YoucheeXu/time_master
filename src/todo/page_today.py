@@ -305,9 +305,8 @@ class TodayTodoPage(BaseTodoPage):
 
     @on_message("CompleteTodo")
     def on_complete_todo(self, **kwargs: object):
-        tudu = cast(Todo, kwargs["todo"])
-        tid = tudu["tid"]
-        tudu_data = tudu["data"]
+        tid = cast(int, kwargs["tid"])
+        tudu_data = self._todos_data[tid]
         reminder = tudu_data["reminder"]
         now = datetime.datetime.now()
         today = now.date()

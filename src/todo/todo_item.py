@@ -270,7 +270,7 @@ class TodoItem:
         self.update_text_display(is_completed=True)
 
         # Notify to owner
-        _ = self._owner.process_message("CompleteTodo", todo=self._todo_item_data)
+        _ = self._owner.process_message("CompleteTodo", tid=self._tid)
 
     def _on_delete_todo(self):
         if not messagebox.askyesno("Confirmation", "Are you sure to delete this todo?"):
