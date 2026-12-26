@@ -55,6 +55,7 @@ class TodoItem:
         self._create_divider()
         self._bind_events()
 
+        is_expired = self._todo_item_data["is_expired"]
         is_completed = self._todo_item_data["is_completed"]
 
         self._checkbox.select(is_completed)
@@ -77,17 +78,18 @@ class TodoItem:
         self._name_label.pack(side="top", fill="x", anchor="w")
 
         # Note text
+        note = self._todo_item_data["note"]
         self._note_label: tk.Label = tk.Label(
-            self._text_frame, text=self._todo_item_data.get("note", ""),
+            self._text_frame, text=note,
             font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
             bg=COLORS["background"], fg=COLORS["secondary_text"], anchor="w", wraplength=280, justify="left"
         )
-        if self._todo_item_data.get("note", "").strip():
+        if note.strip():
             self._note_label.pack(side="top", fill="x", anchor="w", pady=(0, 1))
         else:
             self._note_label.pack_forget()
 
-        reminder_color: str = COLORS["danger"] if self._todo_item_data["is_expired"] else COLORS["secondary_text"]
+        reminder_color: str = COLORS["danger"] if is_expired else COLORS["secondary_text"]
 
         self._reminder_label: tk.Label = tk.Label(
             self._text_frame, text=self._todo_item_data["reminder_str"],
