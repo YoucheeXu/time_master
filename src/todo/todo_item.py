@@ -61,12 +61,12 @@ class TodoItem:
         strike: str = "overstrike" if self._todo_item_data["is_completed"] else "normal"
 
         # Main text frame
-        text_frame: tk.Frame = tk.Frame(self._text_container, bg=COLORS["background"])
-        text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
+        self._text_frame: tk.Frame = tk.Frame(self._text_container, bg=COLORS["background"])
+        self._text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
 
         # title
         self._name_label: tk.Label = tk.Label(
-            text_frame, text=self._todo_item_data["name"],
+            self._text_frame, text=self._todo_item_data["name"],
             font=(FONT_CONFIG["body"][0], FONT_CONFIG["body"][1], "bold", strike),
             bg=COLORS["background"], fg=text_color, anchor="w", wraplength=280, justify="left"
         )
@@ -74,7 +74,7 @@ class TodoItem:
 
         # Note text
         self._note_label: tk.Label = tk.Label(
-            text_frame, text=self._todo_item_data.get("note", ""),
+            self._text_frame, text=self._todo_item_data.get("note", ""),
             font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
             bg=COLORS["background"], fg=COLORS["secondary_text"], anchor="w", wraplength=280, justify="left"
         )
@@ -86,14 +86,14 @@ class TodoItem:
         reminder_color: str = COLORS["danger"] if self._todo_item_data["is_expired"] else COLORS["secondary_text"]
 
         self._reminder_label: tk.Label = tk.Label(
-            text_frame, text=self._todo_item_data["reminder_str"],
+            self._text_frame, text=self._todo_item_data["reminder_str"],
             font=(FONT_CONFIG["small"][0], FONT_CONFIG["small"][1], strike),
             bg=COLORS["background"], fg=reminder_color, anchor="w", wraplength=280, justify="left"
         )
         self._reminder_label.pack(side="top", fill="x", anchor="w")
 
         # Bind edit events
-        for widget in [text_frame, self._name_label, self._note_label, self._reminder_label]:
+        for widget in [self._text_frame, self._name_label, self._note_label, self._reminder_label]:
             _ = widget.bind("<Button-1>", self._on_text_click)
             _ = widget.bind("<B1-Motion>", lambda e: "break")
 
@@ -164,8 +164,9 @@ class TodoItem:
             return
 
         # Clear text container
-        for widget in self._text_container.winfo_children():
-            widget.destroy()
+        # for widget in self._text_container.winfo_children():
+        #     widget.destroy()
+        self._text_frame.pack_forget()
 
         self._editing = True
 
@@ -204,6 +205,9 @@ class TodoItem:
         if not new_text:
             new_text = "Unnamed todo"
 
+        self._edit_entry.destroy()
+        self._text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
+
         self.update_text_display(name=new_text)
 
         _ = self._owner.process_message("ModifyTodo", tid=self._tid, name=new_text)
@@ -213,6 +217,8 @@ class TodoItem:
 
         self._more_btn.pack_forget()
         self._delete_btn.pack_forget()
+
+        self._text_frame.pack(side="left", fill="both", expand=True, padx=5, pady=2)
 
     # TODO: complete animation
     def update_text_display(self, **kwargs: Unpack[TodoItemOptionalData]) -> None:
